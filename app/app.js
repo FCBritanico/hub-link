@@ -78,7 +78,10 @@ function tabs(v) {
 }
 function render() {
   stamp();
-  if (!D || !D.snap) { if (!loading) $('#app').innerHTML = '<div class="card">Nothing to show yet. Check your connection and tap Refresh at the top.</div>'; return; }
+  if (!D || !D.snap) {
+    if (!DEMO && !store.get('s')) { if (!$('#f')) signin(); return; }
+    if (!loading) $('#app').innerHTML = '<div class="card">Nothing to show yet. Check your connection, then tap the word at the top right to try again.</div>'; return;
+  }
   const r = route(); tabs(r.v);
   $('#app').innerHTML = r.v === 'football' ? football(r.t) : home();
   if (r.v === 'football') document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { location.hash = 'football-' + b.dataset.t; }));
@@ -142,7 +145,7 @@ function football(t) {
 }
 
 let deferred = null;
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; render(); });
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; if (D && D.snap) render(); });
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 function installCard() {
   if (standalone()) return '';
