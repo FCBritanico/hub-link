@@ -74,7 +74,7 @@ function signin(step, email) {
 }
 
 /* ---------- routes ---------- */
-function route() { const h = location.hash.slice(1).split('-'); return { v: h[0] || 'home', t: h[1] || '1s' }; }
+function route() { const h = location.hash.slice(1).split('-'); return { v: h[0] || 'home', t: h[1] || '1s', s: h[2] || '' }; }
 function tabs(v) {
   $('#tab').innerHTML = [['home', 'Home', 'home'], ['football', 'Football', 'ball'], ['tasks', 'Tasks', 'check'], ['calendar', 'Calendar', 'cal'], ['hub', 'Full hub', 'grid']].map(([k, n, i]) =>
     `<a href="${k === 'hub' ? HUB : '#' + k}" class="${k === v || (k === 'home' && /money|admin|engage/.test(v)) ? 'on' : ''}" ${k === 'hub' ? 'target="_blank" rel="noopener"' : ''}>${ic(ICON[i])}${n}</a>`).join('');
@@ -86,11 +86,13 @@ function render() {
     if (!loading) $('#app').innerHTML = '<div class="card">Nothing to show yet. Check your connection, then tap the word at the top right to try again.</div>'; return;
   }
   const r = route(); tabs(r.v);
-  const V = { football: () => football(r.t), tasks: tasksView, money: moneyView, admin: adminView, engage: engageView, calendar: calView }[r.v];
+  const X = (window.FCBX || {})[r.v];
+  const V = X ? () => X.view(r) : { football: () => football(r.t), tasks: tasksView, money: moneyView, admin: adminView, engage: engageView, calendar: calView }[r.v];
   $('#app').innerHTML = V ? V() : home();
+  if (X && X.wire) X.wire(r);
   if (r.v === 'tasks') tasksWire();
   if (r.v === 'calendar') calWire();
-  if (r.v === 'football') document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { location.hash = 'football-' + b.dataset.t; }));
+  if (r.v === 'football' && !X) document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { location.hash = 'football-' + b.dataset.t; }));
   const ib = $('#install'); if (ib) ib.addEventListener('click', install);
   const po = $('#pon'); if (po) po.addEventListener('click', pushOn);
   const pt = $('#ptest'); if (pt) pt.addEventListener('click', pushTest);
@@ -160,8 +162,7 @@ function football(t) {
   <dt>Kit</dt><dd><span class="kit" style="background:${kitc}"></span>${esc(T.kit || '')}${T.theirKit ? ` <span class="note">(they wear ${esc(String(T.theirKit).toLowerCase())})</span>` : ''}</dd></dl></div>
   ${t !== '7s' ? `<div class="row2"><div class="card"><div class="note">Tuesday training</div><div class="big" style="font-size:34px">${tue}</div></div>${t === '1s' ? `<div class="card"><div class="note">Thursday training</div><div class="big" style="font-size:34px">${thu}</div></div>` : `<div class="card"><div class="note">Not answered</div><div class="big" style="font-size:34px">${(tr.unanswered || {})[t] || 0}</div></div>`}</div>` : ''}
   ${attn.length ? `<div class="card att"><h3>Needs attention</h3>${attn.map(x => `<a href="${HUB}" target="_blank" rel="noopener"><span>${esc(x.title)}<small>${esc(x.note || '')}</small></span><span>›</span></a>`).join('')}</div>` : ''}
-  ${recruitCard()}
-  <a class="btn ghost" href="${HUB}" target="_blank" rel="noopener">Pick the squad in the full hub</a>`;
+  <a class="btn ghost" href="#football-${t}-squad">Pick the squad</a>`;
 }
 
 
@@ -349,6 +350,19 @@ async function pushTest() {
     msg.textContent = j.ok ? 'Sent. It should arrive in a few seconds.' : 'That didn\u2019t work: ' + (j.error || 'unknown'); }
   catch (e) { msg.textContent = 'No connection. Try again in a moment.'; }
 }
+
+/* ---------- actions (the hub's own functions, through one route) ---------- */
+async function act(fn, args) {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ api: 'appdo', s: store.get('s'), fn: fn, args: args || [] }) });
+  const j = await r.json();
+  if (j.signin) { store.set('s', null); signin(); throw new Error('Please sign in again'); }
+  if (!j.ok) throw new Error(j.error || 'Not saved');
+  if (j.snap) D.snap = j.snap; if (j.areas) D.areas = j.areas; store.set('data', D);
+  return j.result;
+}
+function toast(t) { const m = document.createElement('div'); m.className = 'toast'; m.textContent = t; document.body.appendChild(m); setTimeout(() => m.remove(), 3500); }
+// Shared with the screen files (football.js and the others)
+window.FCB = { get D() { return D; }, football, store, esc, $, API, HUB, A, eur, dShort, todayIso, back, waiting, render, act, toast, kickoff, nextGame, ic, ICON, COL, POS, POSN, TEAM, recruitCard, DEMO };
 
 /* ---------- install ---------- */
 let deferred = null;

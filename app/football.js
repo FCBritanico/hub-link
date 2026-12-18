@@ -1,0 +1,123 @@
+/* FC Britanico hub app: Football (Matchday, Week ahead, Squad, Training, Players, Recruitment) */
+(function () {
+const F = () => window.FCB;
+const SUBS = [['matchday', 'Matchday'], ['squad', 'Squad'], ['week', 'Week'], ['training', 'Training'], ['players', 'Players'], ['recruit', 'Recruits']];
+const SIZE = { '1s': 18, '2s': 16, '7s': 12 };
+const TELL = { '1s': 'Rudi', '2s': 'Alex', '7s': 'Chase' };
+const FIT = ['Fit', 'Doubt', 'Injured'];
+const REC = ['New', 'Spoken to', 'Invited to training', 'Came to training', '1s', '2s', 'Not this time', 'Gone quiet'];
+let pick = null, pickTeam = '', recOpen = null, recAdd = false, plOpen = null;
+
+function head(r) {
+  const { esc } = F(), t = r.t, s = r.s || 'matchday';
+  return `<h1 class="hi">Football</h1>
+  ${s === 'recruit' || s === 'week' ? '' : `<div class="seg" role="tablist">${['1s', '2s', '7s'].map(k => `<a role="tab" href="#football-${k}-${s}" class="${k === t ? 'on' : ''}">${k}</a>`).join('')}</div>`}
+  <nav class="subs">${SUBS.map(([k, n]) => `<a href="#football-${t}-${k}" class="${k === s ? 'on' : ''}">${n}</a>`).join('')}</nav>`;
+}
+function view(r) {
+  const s = r.s || 'matchday';
+  const body = { matchday, squad, week, training, players, recruit }[s] || matchday;
+  return head(r) + body(r.t);
+}
+
+/* Matchday: the existing screen, plus the kit for the week */
+function matchday(t) {
+  const { D, esc } = F(), K = D.snap.kitSwap;
+  const html = F().football(t);
+  const kit = t === '7s' ? '' : `<div class="card"><h3>Kit this week</h3><p class="note">${K === true ? '1s in white, 2s in navy (swapped by hand).' : K === false ? 'Normal: 1s navy, 2s white (set by hand).' : 'Worked out from the opponent\u2019s colours.'}</p>
+    <div class="chips">${[['auto', 'Automatic'], ['normal', '1s navy'], ['swap', '1s white']].map(([k, n]) => `<button class="chipb${(K === null && k === 'auto') || (K === false && k === 'normal') || (K === true && k === 'swap') ? ' on' : ''}" data-kit="${k}">${n}</button>`).join('')}</div></div>`;
+  return html.replace(/^<h1 class="hi">Football<\/h1>\s*<div class="seg"[\s\S]*?<\/div>/, '') + kit;
+}
+
+/* Squad: tap to pick, save, then copy the WhatsApp message */
+function squad(t) {
+  const { D, esc, POS, POSN, COL } = F(), T = (D.snap.teams || {})[t] || { players: [] }, P = T.players || [];
+  if (pickTeam !== t || !pick) { pickTeam = t; const saved = ((D.snap.picks || {})[t] || {}).names; pick = new Set(saved ? saved.split(', ') : []); }
+  const want = SIZE[t], n = pick.size;
+  const byPos = POS.map(ps => [ps, P.filter(x => x[1] === ps)]).filter(x => x[1].length);
+  const us = (D.snap.stats || {}).us;
+  return `<div class="card"><h3>${esc(String(T.opponent || 'Next game').replace(/\s*\((h|a)\)$/, ''))}</h3><p class="note">${esc(T.when || 'Kick-off to confirm')}. Tap players to put them in the squad. Green are available, grey haven't said or are out.</p>
+    <div class="big" style="font-size:34px">${n} <small>of ${want} picked</small></div>
+    ${POS.map(ps => { const k = P.filter(x => x[1] === ps && pick.has(x[0])).length; return k ? `<span class="p" style="--c:var(--in)">${k} ${(k === 1 ? ps : POSN[ps]).toLowerCase()}</span> ` : ''; }).join('')}</div>
+  ${byPos.map(([ps, L]) => `<div class="card"><h3>${POSN[ps]}</h3><div class="ppl">${L.sort((x, y) => 'APNU'.indexOf(x[2]) - 'APNU'.indexOf(y[2])).map(x => `<button class="pk${pick.has(x[0]) ? ' on' : ''} ${x[2]}" data-pk="${esc(x[0])}" style="--c:${COL[x[2]]}">${esc(x[0])}</button>`).join('')}</div></div>`).join('')}
+  <button class="btn" id="psave">Save the squad</button><button class="btn ghost" id="pwa">Copy the WhatsApp message</button><p class="note" id="pmsg2"></p>
+  ${t === '1s' && us ? `<div class="card"><h3>Us this season</h3><dl class="meta"><dt>League</dt><dd>${esc(us.pos)}, ${esc(us.pts)} pts (${esc(us.record)})</dd><dt>Goals</dt><dd>${esc(us.gf)} for, ${esc(us.ga)} against</dd><dt>Clean sheets</dt><dd>${esc(us.cs)}</dd></dl>
+    ${(us.results || []).slice(-5).reverse().map(x => `<div class="ln"><span>${esc(x[1])} ${esc(x[2])}<small>${esc(x[0])}${x[5] ? ' · ' + esc(x[5]) : ''}</small></span><b>${esc(x[3])}</b></div>`).join('')}<p class="note">${esc(us.asOf || '')}</p></div>` : ''}`;
+}
+function waMsg(t) {
+  const { D, POS, POSN } = F(), T = (D.snap.teams || {})[t] || {}, P = T.players || [];
+  const opp = String(T.opponent || '').replace(/\s*\((h|a)\)$/, ''), away = /\(a\)$/.test(String(T.opponent || ''));
+  const m = String(T.when || '').match(/(\d{1,2}):(\d{2})/), meet = m ? String((+m[1] + 23) % 24).padStart(2, '0') + ':' + m[2] : '';
+  const lines = [`FC Britanico ${t} squad v ${opp}`, `${T.when || ''}${away && T.venue ? ', ' + T.venue : ''}`, meet ? `Meet ${meet}, an hour before kick-off.` : '', away && T.map ? T.map : '', ''];
+  POS.forEach(ps => { const L = P.filter(x => x[1] === ps && pick.has(x[0])).map(x => x[0]); if (L.length) lines.push(POSN[ps] + ': ' + L.join(', ')); });
+  lines.push('', `If you can't make it, tell ${TELL[t]} as soon as possible.`);
+  if (t === '1s') lines.push('Match pack below.');
+  return lines.filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n').trim();
+}
+
+/* Week ahead */
+function week(t) {
+  const { D, esc } = F(), Fb = D.snap.football || {}, wk = Fb.week || [];
+  const routine = { Sun: 'Evening: week ahead and Spond reminder', Tue: 'Chase availability', Wed: 'Confirm the 7s', Thu: 'Finalise the 1s and 2s squads', Fri: 'Morning: send squads and the match pack' };
+  return `<div class="card"><h3>Games</h3>${(Fb.games || []).map(g => `<a class="ln" href="#football-${esc(g.view)}-matchday"><span>${esc(g.team)}: ${esc(String(g.vs).replace(/\s*\((h|a)\)$/, ''))}<small>${esc(g.when)}${g.empty ? '' : ' · ' + g.a + ' in, ' + g.u + ' out'}</small></span><b>›</b></a>`).join('')}</div>
+  ${wk.map(d => `<div class="card${d[0] === Fb.today ? ' today' : ''}"><h3>${esc(d[0])} ${esc(d[1])}</h3>${d[2].map(e => `<div class="ln"><span>${esc(e[0])}</span><b>${esc(e[1])}</b></div>`).join('')}${routine[d[0]] ? `<p class="note">To do: ${routine[d[0]]}</p>` : ''}${!d[2].length && !routine[d[0]] ? '<p class="note">Nothing on.</p>' : ''}</div>`).join('')}
+  ${(Fb.attention || []).length ? `<div class="card att"><h3><i class="dot"></i>Needs attention</h3>${Fb.attention.map(x => `<div class="li"><b>${esc(x.title)}</b><small>${esc(x.note || '')}</small></div>`).join('')}</div>` : ''}`;
+}
+
+/* Training */
+function training(t) {
+  const { D, esc } = F(), tr = D.snap.training || {}, at = D.snap.attendance || {}, P = ((D.snap.teams || {})[t] || {}).players || [];
+  if (t === '7s') return '<div class="card"><p class="note">The 7s play on Thursdays instead of training. Training numbers are under the 1s and 2s.</p></div>';
+  const tue = (tr.tue || {})[t] || [], thu = (tr.thu || {})[t] || [];
+  const rate = x => { const m = String(at[x] || '').match(/(\d+)\/(\d+)/); return m ? +m[1] / +m[2] : -1; };
+  const names = P.map(x => x[0]).filter(n => at[n] != null).sort((a, b) => rate(b) - rate(a));
+  const blk = (lbl, L, un, no) => `<div class="card"><h3>${lbl}</h3><div class="big" style="font-size:34px">${L.length} <small>coming</small></div><div class="ppl">${L.map(n => `<span class="p" style="--c:var(--in)">${esc(n)}</span>`).join('')}</div>${un != null ? `<p class="note">${un} not answered${no != null ? ', ' + no + ' can\u2019t' : ''}.</p>` : ''}</div>`;
+  return blk('Tuesday', tue, (tr.unanswered || {})[t], ((tr.no || {}).tue || {})[t]) + (t === '1s' ? blk('Thursday', thu, (tr.unansweredThu || {})[t], ((tr.no || {}).thu || {})[t]) : '<p class="note">On Thursdays the 2s play 7-a-side instead.</p>')
+    + `<div class="card"><h3>Season attendance</h3>${names.map(n => { const r = rate(n); return `<div class="ln"><span>${esc(n)}</span><b>${esc(at[n])}</b></div><div class="bar thin"><i style="width:${Math.max(0, r) * 100}%;background:var(--in)"></i></div>`; }).join('') || '<p class="note">No attendance yet.</p>'}</div>`;
+}
+
+/* Players: availability, fitness, stats */
+function players(t) {
+  const { D, esc, COL } = F(), P = ((D.snap.teams || {})[t] || {}).players || [], fit = D.snap.fitness || {}, at = D.snap.attendance || {};
+  const S = (D.snap.stats || {}).rows || [], st = n => t === '1s' ? S.find(r => r[1] === n || r[0] === n || String(r[0]).split(' ')[0] === n) : null;
+  const ans = { A: 'Available', P: 'Not answered', N: 'Not in Spond', U: 'Out' };
+  return `<div class="card"><p class="note">Tap a player to mark a knock or injury. ${t === '1s' ? 'Goals, assists and minutes come from the Federation match reports.' : ''}</p></div>
+  <div class="card">${P.map(x => { const r = st(x[0]), f = fit[x[0]] || 'Fit', open = plOpen === x[0];
+    return `<button class="pl" data-pl="${esc(x[0])}"><span><b>${esc(x[0])}</b> ${f !== 'Fit' ? `<span class="tag ${f === 'Injured' ? 'bad' : 'warn'}">${f}</span>` : ''}<small>${esc(x[1])} · ${ans[x[2]] || ''}${at[x[0]] ? ' · trained ' + esc(at[x[0]]) : ''}</small></span>${r ? `<span class="stat">${r[6]}<small>goals</small></span>` : ''}</button>
+    ${open ? `<div class="plx">${r ? `<dl class="meta"><dt>Games</dt><dd>${r[3]} (${r[4]} off the bench)</dd><dt>Minutes</dt><dd>${r[11]}</dd><dt>Goals</dt><dd>${r[6]}${r[10] ? ' (' + r[10] + ' pens)' : ''}</dd><dt>Assists</dt><dd>${r[7]}</dd><dt>Cards</dt><dd>${r[8]} yellow${r[9] ? ', ' + r[9] + ' red' : ''}</dd>${r[12] ? `<dt>Shirt</dt><dd>${esc(r[12])}</dd>` : ''}</dl>` : ''}
+      <div class="chips">${FIT.map(k => `<button class="chipb${f === k ? ' on' : ''}" data-fit="${k}" data-who="${esc(x[0])}">${k}</button>`).join('')}</div></div>` : ''}`; }).join('')}</div>`;
+}
+
+/* Recruitment */
+function recruit() {
+  const { D, esc, A, dShort } = F(), R = (A() || {}).recruit || [];
+  const groups = REC.map(s => [s, R.filter(x => x.stage === s)]).filter(g => g[1].length);
+  const card = x => { const open = recOpen === x.id, ph = String(x.phone || '').replace(/[^\d+]/g, '');
+    return `<button class="pl" data-rec="${esc(x.id)}"><span><b>${esc(x.name)}</b><small>${esc(x.pos || '')}${x.on ? ' · ' + dShort(x.on) : ''}${x.when ? ' · training ' + dShort(x.when) : ''}</small></span></button>
+    ${open ? `<div class="plx">${x.note ? `<p>${esc(x.note)}</p>` : ''}${x.by ? `<p class="note">Last update by ${esc(x.by)}${x.updated ? ', ' + dShort(x.updated) : ''}</p>` : ''}
+      ${ph ? `<a class="btn ghost" href="https://wa.me/${esc(ph.replace(/^\+/, ''))}" target="_blank" rel="noopener">WhatsApp ${esc(x.name.split(' ')[0])}</a>` : ''}${x.email ? `<a class="btn ghost" href="mailto:${esc(x.email)}">Email</a>` : ''}
+      <form class="tf rf" data-id="${esc(x.id)}"><label>Stage<div class="chips">${REC.map(s => `<label class="chip"><input type="radio" name="stage" value="${s}"${s === x.stage ? ' checked' : ''}><span>${s}</span></label>`).join('')}</div></label>
+      <label>Training on<input type="date" name="when" value="${esc(x.when || '')}"></label><label>Note<textarea name="note" rows="2">${esc(x.note || '')}</textarea></label><button class="btn">Save</button><p class="note rmsg"></p></form>
+      ${(x.form || []).length ? `<details><summary>Their form answers</summary><dl class="meta">${x.form.map(q => `<dt>${esc(q[0])}</dt><dd>${esc(q[1])}</dd>`).join('')}</dl></details>` : ''}</div>` : ''}`; };
+  return `${recAdd ? `<div class="card"><h3>Add someone</h3><form class="tf" id="radd"><label>Name<input name="name" required></label><label>Position<input name="pos"></label><label>Phone or email<input name="contact"></label><label>How we heard<input name="src" placeholder="Friend, walk-in, Instagram"></label><label>Note<textarea name="note" rows="2"></textarea></label><button class="btn">Add</button><button type="button" class="btn ghost" id="rcancel">Cancel</button><p class="note rmsg"></p></form></div>` : '<button class="btn ghost" id="raddb">+ Add someone</button>'}
+  ${groups.map(([s, l]) => `<div class="card"><h3>${esc(s)} <small class="note">${l.length}</small></h3>${l.map(card).join('')}</div>`).join('')}`;
+}
+
+/* wiring */
+function wire(r) {
+  const { act, toast, render, $, store } = F(), t = r.t;
+  document.querySelectorAll('[data-kit]').forEach(b => b.addEventListener('click', async () => { b.textContent = '…'; try { await act('setKitChoice', [{ auto: null, normal: false, swap: true }[b.dataset.kit]]); } catch (e) { toast(e.message); } render(); }));
+  document.querySelectorAll('[data-pk]').forEach(b => b.addEventListener('click', () => { const n = b.dataset.pk; pick.has(n) ? pick.delete(n) : pick.add(n); render(); }));
+  const ps = $('#psave'); if (ps) ps.addEventListener('click', async () => { const m = $('#pmsg2'); m.textContent = 'Saving…'; try { const { D, POS } = F(); const P = ((D.snap.teams || {})[t] || {}).players || []; const names = POS.flatMap(p => P.filter(x => x[1] === p && pick.has(x[0])).map(x => x[0])); await act('savePick', [t, names]); pick = null; toast('Squad saved'); render(); } catch (e) { m.textContent = 'Not saved: ' + e.message; } });
+  const pw = $('#pwa'); if (pw) pw.addEventListener('click', async () => { const txt = waMsg(t); try { await navigator.clipboard.writeText(txt); toast('Copied. Paste it into the WhatsApp group.'); } catch (e) { $('#pmsg2').textContent = txt; } });
+  document.querySelectorAll('[data-pl]').forEach(b => b.addEventListener('click', () => { plOpen = plOpen === b.dataset.pl ? null : b.dataset.pl; render(); }));
+  document.querySelectorAll('[data-fit]').forEach(b => b.addEventListener('click', async () => { b.textContent = '…'; try { await act('setFitness', [b.dataset.who, b.dataset.fit]); } catch (e) { toast(e.message); } render(); }));
+  document.querySelectorAll('[data-rec]').forEach(b => b.addEventListener('click', () => { recOpen = recOpen === b.dataset.rec ? null : b.dataset.rec; render(); }));
+  const ra = $('#raddb'); if (ra) ra.addEventListener('click', () => { recAdd = true; render(); });
+  const rc = $('#rcancel'); if (rc) rc.addEventListener('click', () => { recAdd = false; render(); });
+  document.querySelectorAll('form.rf').forEach(f => f.addEventListener('submit', async ev => { ev.preventDefault(); const m = f.querySelector('.rmsg'); m.textContent = 'Saving…'; const fd = new FormData(f), ch = {}; fd.forEach((v, k) => ch[k] = v); try { await act('setRecruit', [f.dataset.id, ch]); recOpen = null; toast('Saved'); render(); } catch (e) { m.textContent = 'Not saved: ' + e.message; } }));
+  const rf = $('#radd'); if (rf) rf.addEventListener('submit', async ev => { ev.preventDefault(); const m = rf.querySelector('.rmsg'); m.textContent = 'Adding…'; const fd = new FormData(rf), x = {}; fd.forEach((v, k) => x[k] = v); try { await act('addRecruit', [x]); recAdd = false; toast('Added'); render(); } catch (e) { m.textContent = 'Not added: ' + e.message; } });
+}
+window.FCBX = window.FCBX || {};
+window.FCBX.football = { view, wire };
+})();

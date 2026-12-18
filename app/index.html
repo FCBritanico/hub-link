@@ -110,10 +110,28 @@ input{width:100%;font:16px Inter,sans-serif;padding:14px;border-radius:14px;bord
 .chip input:checked+span{background:var(--navy);color:#fff}.chip input:focus-visible+span{outline:3px solid #6C8CE0}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));background:var(--navy);color:#fff;padding:12px 14px;border-radius:12px;z-index:9;text-align:center}
 .cal h3{font-size:15px;color:var(--mut)}
+.seg a{display:flex;align-items:center;justify-content:center;border-radius:11px;padding:10px 0;font:600 15px var(--h);color:var(--mut);min-height:44px;text-decoration:none}
+.seg a.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.subs{display:flex;gap:6px;overflow-x:auto;margin:8px -16px 4px;padding:0 16px 4px;scrollbar-width:none}.subs::-webkit-scrollbar{display:none}
+.subs a{flex:none;padding:8px 14px;border-radius:999px;background:var(--card);color:var(--mut);text-decoration:none;font:600 14px var(--h);box-shadow:0 1px 0 var(--line)}
+.subs a.on{background:var(--navy);color:#fff}
+.pk{border-radius:999px;padding:8px 12px;font-size:15px;background:var(--soft);color:var(--mut);display:inline-flex;align-items:center;gap:6px;min-height:40px}
+.pk:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.pk.on{background:var(--navy);color:#fff}.pk.A{color:var(--ink)}.pk.on.A{color:#fff}
+.pl{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 0;border-top:1px solid var(--line);min-height:48px}.card .pl:first-child,.card h3+.pl{border-top:0}
+.pl small{display:block;color:var(--mut);font-size:13px}.pl b{font-weight:600}
+.plx{padding:4px 0 12px}.plx details{margin-top:8px}.plx summary{color:var(--mut);font-size:14px;padding:6px 0}
+.stat{font:800 22px/1 var(--h);text-align:right}.stat small{display:block;font:500 11px Inter,sans-serif;color:var(--mut)}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;vertical-align:2px}.tag.warn{background:#FFF1C2;color:#7A5A00}.tag.bad{background:#FBD5DA;color:#8A1426}
+.chipb{padding:8px 12px;border-radius:999px;background:var(--soft);color:var(--ink);font-size:14px;min-height:36px}.chipb.on{background:var(--navy);color:#fff}
+.bar.thin{height:5px;margin:0 0 6px}
+.card.today{box-shadow:0 0 0 2px var(--navy)}
+.card h3 small{font-weight:500}
 </style>
 </head><body>
 <header class="top"><img src="crest.webp" alt="FC Británico crest"><b>FC Británico</b><button class="up" id="up" aria-label="Refresh"><i></i><span id="upt">Loading</span></button></header>
 <main id="app"><div class="skel"></div><div class="skel"></div></main>
 <nav class="tab" id="tab"></nav>
+<script src="football.js" defer></script>
 <script src="app.js" defer></script>
 </body></html>
