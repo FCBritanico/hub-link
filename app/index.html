@@ -127,11 +127,16 @@ input{width:100%;font:16px Inter,sans-serif;padding:14px;border-radius:14px;bord
 .bar.thin{height:5px;margin:0 0 6px}
 .card.today{box-shadow:0 0 0 2px var(--navy)}
 .card h3 small{font-weight:500}
+.cnts{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.cnt{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+.cnt input{font:600 18px var(--h);padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%;box-sizing:border-box}
+.pl .dot{margin-right:6px}
 </style>
 </head><body>
 <header class="top"><img src="crest.webp" alt="FC Británico crest"><b>FC Británico</b><button class="up" id="up" aria-label="Refresh"><i></i><span id="upt">Loading</span></button></header>
 <main id="app"><div class="skel"></div><div class="skel"></div></main>
 <nav class="tab" id="tab"></nav>
 <script src="football.js" defer></script>
+<script src="admin.js" defer></script>
 <script src="app.js" defer></script>
 </body></html>
