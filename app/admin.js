@@ -51,6 +51,8 @@ function reply(m, rp) {
 
 /* Boot room: monthly kit count, plus kit to buy */
 const mn = m => { const p = String(m || '').split('-'); return p[1] ? new Date(+p[0], +p[1] - 1, 1).toLocaleString('en-GB', { month: 'long', year: 'numeric' }) : m; };
+const KCOL = { Navy: '#14234B', White: '#FFFFFF', Red: '#C0392B' };
+const shirt = (fill, cls) => `<svg class="shirt${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M8 3 3 6l2 5 2-1v11h10V10l2 1 2-5-5-3c-.6 1.4-2 2.3-4 2.3S8.6 4.4 8 3z" fill="${fill}" stroke="#8A93A8" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
 function sets(K) { return ['Navy', 'White', 'Red'].filter(s => (K.items || []).some(i => i.set === s)); }
 function startCount(K, set) {
   const it = (K.items || []).filter(i => i.set === set), eq = (K.items || []).filter(i => i.set === 'Equipment');
@@ -67,7 +69,7 @@ function kit(X) {
   const ck = K.checkers || {}, C = K.counts || [], B = (K.buy || []).filter(b => b.status !== 'Bought' && b.status !== 'Not needed');
   const thisMonth = s => C.find(c => c.set === s && c.month === K.month);
   return `<div class="card${K.due ? ' att' : ''}"><h3>${K.due ? '<i class="dot"></i>' : ''}Kit count, ${esc(mn(K.month) || 'this month')}</h3><p class="note">Once a month, first week. Count each kit and confirm it.</p>
-    ${S.map(s => { const c = thisMonth(s); return `<button class="pl" data-count="${s}"><span><b>${s} kit</b><small>${ck[s] ? esc(ck[s]) + ' checks it' : 'No checker set'}${c ? ' · done ' + dShort(c.on) + ' by ' + esc(c.by) : ' · not done yet'}</small></span>${c ? '<span class="tag">Done</span>' : '<b>Count ›</b>'}</button>`; }).join('')}</div>
+    ${S.map(s => { const c = thisMonth(s); return `<button class="pl" data-count="${s}"><span style="display:flex;gap:10px;align-items:center">${shirt(KCOL[s])}<span><b>${s} kit</b><small>${ck[s] ? esc(ck[s]) + ' checks it' : 'No checker set'}${c ? ' · done ' + dShort(c.on) + ' by ' + esc(c.by) : ' · not done yet'}</small></span></span>${c ? '<span class="tag">Done</span>' : '<b>Count ›</b>'}</button>`; }).join('')}</div>
   <div class="card"><h3>To buy</h3>${B.map(b => `<div class="li"><b>${esc(b.item)}${b.qty ? ' x' + b.qty : ''}${b.cost ? ', ' + eur(b.cost) : ''}</b><small>${esc(b.set || '')}${b.note ? ' · ' + esc(b.note) : ''}${b.by ? ' · added by ' + esc(b.by) : ''}</small>
     <div class="chips">${BUY.map(s => `<button class="chipb${b.status === s ? ' on' : ''}" data-buy="${esc(b.id)}" data-st="${s}">${s}</button>`).join('')}</div></div>`).join('') || '<p class="note">Nothing on the list.</p>'}
     ${buyAdd ? `<form class="tf" id="badd"><label>What<input name="item" required></label><label>Kit<input name="set" placeholder="Navy, White, Red, Equipment"></label><label>How many<input name="qty" type="number" min="1" inputmode="numeric"></label><label>Cost (€)<input name="cost" type="number" min="0" step="0.01" inputmode="decimal"></label><label>Note<input name="note"></label><button class="btn">Add</button><button type="button" class="btn ghost" id="bcancel">Cancel</button><p class="note rmsg"></p></form>` : '<button class="btn ghost" id="baddb">+ Add something to buy</button>'}</div>
@@ -77,8 +79,8 @@ function countForm(K) {
   const { esc } = F(), nums = Object.keys(kc.shirts).map(Number).sort((a, b) => a - b), col = { Good: 'var(--in)', Missing: 'var(--out)', Worn: 'var(--wait)' };
   const n = (k, v, nm) => `<label class="cnt">${esc(k)}<input type="number" min="0" max="99" inputmode="numeric" data-${nm}="${esc(k)}" value="${v === '' || v == null ? '' : v}"></label>`;
   return `<button class="btn ghost" id="kback">‹ Back to the boot room</button>
-  <div class="card"><h3>${kc.set} kit: shirts</h3><p class="note">Tap a shirt to change it: there, missing or worn out.</p>
-    <div class="ppl">${nums.map(x => `<button class="pk${kc.shirts[x] === 'Good' ? ' on' : ''}" data-shirt="${x}" style="--c:${col[kc.shirts[x]]}">${x} ${kc.shirts[x] === 'Good' ? '' : kc.shirts[x].toLowerCase()}</button>`).join('')}</div>
+  <div class="card"><h3 style="display:flex;gap:8px;align-items:center">${shirt(KCOL[kc.set])}${kc.set} kit: shirts</h3><p class="note">Tap a shirt to change it: there, missing or worn out.</p>
+    <div class="shirts">${nums.map(x => `<button class="shirtb ${kc.shirts[x].toLowerCase()}" data-shirt="${x}">${shirt(kc.shirts[x] === 'Missing' ? 'none' : kc.shirts[x] === 'Worn' ? '#F5C518' : KCOL[kc.set])}<b>${x}</b><small>${kc.shirts[x] === 'Good' ? 'there' : kc.shirts[x].toLowerCase()}</small></button>`).join('')}</div>
     <p class="note">${nums.filter(x => kc.shirts[x] !== 'Missing').length} of ${nums.length} there</p></div>
   ${Object.keys(kc.shorts).length ? `<div class="card"><h3>Shorts</h3><div class="cnts">${Object.keys(kc.shorts).map(s => n(s, kc.shorts[s], 'short')).join('')}${n('Worn', kc.shortsWorn, 'short')}</div></div>` : ''}
   <div class="card"><h3>Socks</h3><div class="cnts">${n('Pairs', kc.socks.pairs, 'sock')}${n('To replace', kc.socks.worn, 'sock')}</div></div>

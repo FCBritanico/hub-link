@@ -1,17 +1,18 @@
 /* FC Britanico hub app: Football (Matchday, Week ahead, Squad, Training, Players, Recruitment) */
 (function () {
 const F = () => window.FCB;
-const SUBS = [['matchday', 'Matchday'], ['squad', 'Squad'], ['week', 'Week'], ['training', 'Training'], ['players', 'Players'], ['recruit', 'Recruits']];
+const SUBS = [['matchday', 'Matchday'], ['squad', 'Squad'], ['training', 'Training'], ['recruit', 'Recruits'], ['players', 'Players']];
 const SIZE = { '1s': 18, '2s': 16, '7s': 12 };
 const TELL = { '1s': 'Rudi', '2s': 'Alex', '7s': 'Chase' };
 const FIT = ['Fit', 'Doubt', 'Injured'];
 const REC = ['New', 'Spoken to', 'Invited to training', 'Came to training', '1s', '2s', 'Not this time', 'Gone quiet'];
+let trSel = null, trMoved = {};
 let pick = null, pickTeam = '', recOpen = null, recAdd = false, plOpen = null;
 
 function head(r) {
   const { esc } = F(), t = r.t, s = r.s || 'matchday';
   return `<h1 class="hi">Football</h1>
-  ${s === 'recruit' || s === 'week' ? '' : `<div class="seg" role="tablist">${['1s', '2s', '7s'].map(k => `<a role="tab" href="#football-${k}-${s}" class="${k === t ? 'on' : ''}">${k}</a>`).join('')}</div>`}
+  ${s === 'recruit' || s === 'week' || s === 'training' ? '' : `<div class="seg" role="tablist">${['1s', '2s', '7s'].map(k => `<a role="tab" href="#football-${k}-${s}" class="${k === t ? 'on' : ''}">${k}</a>`).join('')}</div>`}
   <nav class="subs">${SUBS.map(([k, n]) => `<a href="#football-${t}-${k}" class="${k === s ? 'on' : ''}">${n}</a>`).join('')}</nav>`;
 }
 function view(r) {
@@ -40,7 +41,7 @@ function squad(t) {
     <div class="big" style="font-size:34px">${n} <small>of ${want} picked</small></div>
     ${POS.map(ps => { const k = P.filter(x => x[1] === ps && pick.has(x[0])).length; return k ? `<span class="p" style="--c:var(--in)">${k} ${(k === 1 ? ps : POSN[ps]).toLowerCase()}</span> ` : ''; }).join('')}</div>
   ${byPos.map(([ps, L]) => `<div class="card"><h3>${POSN[ps]}</h3><div class="ppl">${L.sort((x, y) => 'APNU'.indexOf(x[2]) - 'APNU'.indexOf(y[2])).map(x => `<button class="pk${pick.has(x[0]) ? ' on' : ''} ${x[2]}" data-pk="${esc(x[0])}" style="--c:${COL[x[2]]}">${esc(x[0])}</button>`).join('')}</div></div>`).join('')}
-  <button class="btn" id="psave">Save the squad</button><button class="btn ghost" id="pwa">Copy the WhatsApp message</button><p class="note" id="pmsg2"></p>
+  <button class="btn" id="psave">Save the squad</button><a class="btn" id="pwa" href="https://wa.me/?text=${encodeURIComponent(waMsg(t))}" target="_blank" rel="noopener">Send to the WhatsApp group</a><p class="note">Opens WhatsApp with the message ready. Pick the team group and press send. <button class="linkb" id="pcopy">Copy it instead</button></p><p class="note" id="pmsg2"></p>
   ${t === '1s' && us ? `<div class="card"><h3>Us this season</h3><dl class="meta"><dt>League</dt><dd>${esc(us.pos)}, ${esc(us.pts)} pts (${esc(us.record)})</dd><dt>Goals</dt><dd>${esc(us.gf)} for, ${esc(us.ga)} against</dd><dt>Clean sheets</dt><dd>${esc(us.cs)}</dd></dl>
     ${(us.results || []).slice(-5).reverse().map(x => `<div class="ln"><span>${esc(x[1])} ${esc(x[2])}<small>${esc(x[0])}${x[5] ? ' · ' + esc(x[5]) : ''}</small></span><b>${esc(x[3])}</b></div>`).join('')}<p class="note">${esc(us.asOf || '')}</p></div>` : ''}`;
 }
@@ -66,14 +67,23 @@ function week(t) {
 
 /* Training */
 function training(t) {
-  const { D, esc } = F(), tr = D.snap.training || {}, at = D.snap.attendance || {}, P = ((D.snap.teams || {})[t] || {}).players || [];
-  if (t === '7s') return '<div class="card"><p class="note">The 7s play on Thursdays instead of training. Training numbers are under the 1s and 2s.</p></div>';
-  const tue = (tr.tue || {})[t] || [], thu = (tr.thu || {})[t] || [];
+  const { D, esc } = F(), tr = D.snap.training || {}, at = D.snap.attendance || {}, T = D.snap.teams || {};
+  const now = new Date(), mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+  const day = k => { const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + k); return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' }); };
+  const past = k => new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + k, 23) < now;
+  const base = { '1s': ((tr.tue || {})['1s'] || []).slice(), '2s': ((tr.tue || {})['2s'] || []).slice() };
+  const half = { '1s': base['1s'].filter(n => !trMoved[n]).concat(base['2s'].filter(n => trMoved[n])), '2s': base['2s'].filter(n => !trMoved[n]).concat(base['1s'].filter(n => trMoved[n])) };
+  const un = tr.unanswered || {}, no = (tr.no || {}).tue || {}, TARGET = 14;
+  const col = k => `<div class="half"><h4>${k} half <small>${half[k].length} of ${TARGET}</small></h4><div class="ppl">${half[k].map(n => `<button class="pk on${trSel === n ? ' sel' : ''}${trMoved[n] ? ' mv' : ''}" data-tr="${esc(n)}">${esc(n)}</button>`).join('') || '<p class="note">Nobody yet.</p>'}</div><p class="note">${un[k] != null ? un[k] + ' not answered' : ''}${no[k] != null ? ', ' + no[k] + ' can\u2019t' : ''}</p></div>`;
+  const thu = (tr.thu || {})['1s'] || [];
   const rate = x => { const m = String(at[x] || '').match(/(\d+)\/(\d+)/); return m ? +m[1] / +m[2] : -1; };
-  const names = P.map(x => x[0]).filter(n => at[n] != null).sort((a, b) => rate(b) - rate(a));
-  const blk = (lbl, L, un, no) => `<div class="card"><h3>${lbl}</h3><div class="big" style="font-size:34px">${L.length} <small>coming</small></div><div class="ppl">${L.map(n => `<span class="p" style="--c:var(--in)">${esc(n)}</span>`).join('')}</div>${un != null ? `<p class="note">${un} not answered${no != null ? ', ' + no + ' can\u2019t' : ''}.</p>` : ''}</div>`;
-  return blk('Tuesday', tue, (tr.unanswered || {})[t], ((tr.no || {}).tue || {})[t]) + (t === '1s' ? blk('Thursday', thu, (tr.unansweredThu || {})[t], ((tr.no || {}).thu || {})[t]) : '<p class="note">On Thursdays the 2s play 7-a-side instead.</p>')
-    + `<div class="card"><h3>Season attendance</h3>${names.map(n => { const r = rate(n); return `<div class="ln"><span>${esc(n)}</span><b>${esc(at[n])}</b></div><div class="bar thin"><i style="width:${Math.max(0, r) * 100}%;background:var(--in)"></i></div>`; }).join('') || '<p class="note">No attendance yet.</p>'}</div>`;
+  const att = k => ((T[k] || {}).players || []).map(x => x[0]).filter(n => at[n] != null).sort((a, b) => rate(b) - rate(a));
+  return `<div class="card"><h3>${day(1)}${past(1) ? ' <small class="note">(done)</small>' : ''}</h3><p class="note">19:00 · 1s and 2s share one pitch, half each. Aim: ${TARGET} a half.</p>
+    <div class="halves">${col('1s')}${col('2s')}</div>
+    ${trSel ? `<button class="btn" id="trmove">Move ${esc(trSel)} to the other half</button>` : '<p class="note">Tap a name, then move it to the other half.</p>'}${Object.keys(trMoved).length ? '<button class="btn ghost" id="trundo">Undo moves</button>' : ''}
+    <p class="note">Moves are just for planning on this phone. They don\u2019t change Spond.</p></div>
+  <div class="card"><h3>${day(3)}${past(3) ? ' <small class="note">(done)</small>' : ''}</h3><p class="note">1s training. The 2s play their 7-a-side game instead.</p><div class="big" style="font-size:34px">${thu.length} <small>coming</small></div><div class="ppl">${thu.map(n => `<span class="p" style="--c:var(--in)">${esc(n)}</span>`).join('')}</div><p class="note">${(tr.unansweredThu || {})['1s'] != null ? tr.unansweredThu['1s'] + ' not answered' : ''}${((tr.no || {}).thu || {})['1s'] != null ? ', ' + tr.no.thu['1s'] + ' can\u2019t' : ''}</p></div>
+  <details class="card"><summary><b>Season attendance</b></summary>${['1s', '2s'].map(k => `<h4>${k}</h4>${att(k).map(n => { const r = rate(n); return `<div class="ln"><span>${esc(n)}</span><b>${esc(at[n])}</b></div><div class="bar thin"><i style="width:${Math.max(0, r) * 100}%;background:var(--in)"></i></div>`; }).join('') || '<p class="note">No attendance yet.</p>'}`).join('')}</details>`;
 }
 
 /* Players: availability, fitness, stats */
@@ -109,7 +119,10 @@ function wire(r) {
   document.querySelectorAll('[data-kit]').forEach(b => b.addEventListener('click', async () => { b.textContent = '…'; try { await act('setKitChoice', [{ auto: null, normal: false, swap: true }[b.dataset.kit]]); } catch (e) { toast(e.message); } render(); }));
   document.querySelectorAll('[data-pk]').forEach(b => b.addEventListener('click', () => { const n = b.dataset.pk; pick.has(n) ? pick.delete(n) : pick.add(n); render(); }));
   const ps = $('#psave'); if (ps) ps.addEventListener('click', async () => { const m = $('#pmsg2'); m.textContent = 'Saving…'; try { const { D, POS } = F(); const P = ((D.snap.teams || {})[t] || {}).players || []; const names = POS.flatMap(p => P.filter(x => x[1] === p && pick.has(x[0])).map(x => x[0])); await act('savePick', [t, names]); pick = null; toast('Squad saved'); render(); } catch (e) { m.textContent = 'Not saved: ' + e.message; } });
-  const pw = $('#pwa'); if (pw) pw.addEventListener('click', async () => { const txt = waMsg(t); try { await navigator.clipboard.writeText(txt); toast('Copied. Paste it into the WhatsApp group.'); } catch (e) { $('#pmsg2').textContent = txt; } });
+  const pw = $('#pcopy'); if (pw) pw.addEventListener('click', async () => { const txt = waMsg(t); try { await navigator.clipboard.writeText(txt); toast('Copied. Paste it into the WhatsApp group.'); } catch (e) { $('#pmsg2').textContent = txt; } });
+  document.querySelectorAll('[data-tr]').forEach(b => b.addEventListener('click', () => { trSel = trSel === b.dataset.tr ? null : b.dataset.tr; render(); }));
+  const tm = $('#trmove'); if (tm) tm.addEventListener('click', () => { if (trMoved[trSel]) delete trMoved[trSel]; else trMoved[trSel] = 1; trSel = null; render(); });
+  const tu = $('#trundo'); if (tu) tu.addEventListener('click', () => { trMoved = {}; trSel = null; render(); });
   document.querySelectorAll('[data-pl]').forEach(b => b.addEventListener('click', () => { plOpen = plOpen === b.dataset.pl ? null : b.dataset.pl; render(); }));
   document.querySelectorAll('[data-fit]').forEach(b => b.addEventListener('click', async () => { b.textContent = '…'; try { await act('setFitness', [b.dataset.who, b.dataset.fit]); } catch (e) { toast(e.message); } render(); }));
   document.querySelectorAll('[data-rec]').forEach(b => b.addEventListener('click', () => { recOpen = recOpen === b.dataset.rec ? null : b.dataset.rec; render(); }));

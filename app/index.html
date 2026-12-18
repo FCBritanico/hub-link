@@ -131,6 +131,13 @@ input{width:100%;font:16px Inter,sans-serif;padding:14px;border-radius:14px;bord
 .cnt{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
 .cnt input{font:600 18px var(--h);padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%;box-sizing:border-box}
 .pl .dot{margin-right:6px}
+.fm{display:inline-block;padding:1px 6px;margin:2px 3px 0 0;border-radius:6px;font-size:11px;font-weight:600}.fm.p{background:#DDF3E4;color:#1F6B3A}.fm.u{background:#FBD5DA;color:#8A1426}.fm.n{background:var(--soft);color:var(--mut)}
+.cbars{display:flex;gap:4px;align-items:flex-end;height:140px;margin:8px 0 12px}.cb{flex:1;display:flex;flex-direction:column;align-items:center;height:100%}.cbi{position:relative;flex:1;width:100%;display:flex;align-items:flex-end}.cbi i{display:block;width:100%;background:var(--navy);border-radius:4px 4px 0 0}.cbi i.f{opacity:.3}.cbi s{position:absolute;left:-2px;right:-2px;height:2px;background:var(--wait)}.cb small{font-size:10px;color:var(--mut);margin-top:3px}
+.halves{display:grid;grid-template-columns:1fr 1fr;gap:10px}.half h4{margin:4px 0 6px;font:700 15px var(--h)}.half h4 small{font-weight:500;color:var(--mut)}.half .pk{font-size:13px;padding:6px 9px;min-height:34px}.pk.sel{outline:3px solid var(--wait)}.pk.mv{background:#6B3FA0}
+.linkb{background:none;border:0;color:var(--navy);text-decoration:underline;padding:0;font:inherit;cursor:pointer}
+details.card summary{cursor:pointer;padding:2px 0} details.card h4{margin:12px 0 4px;font:700 14px var(--h)}
+.shirts{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:6px}.shirtb{display:flex;flex-direction:column;align-items:center;padding:6px 0;border-radius:12px;background:var(--soft);color:var(--ink)}.shirtb b{font:700 14px var(--h)}.shirtb small{font-size:10px;color:var(--mut)}.shirtb.missing{opacity:.65;border:1px dashed var(--mut)}.shirtb.worn small{color:#7A5A00}
+h2.sec{font:700 16px var(--h);margin:16px 0 0}h2.sec+.hero{margin-top:8px}.hero+.hero{margin-top:-4px}.hero.ex{opacity:.85;outline:2px dashed var(--wait);outline-offset:-2px}
 </style>
 </head><body>
 <header class="top"><img src="crest.webp" alt="FC Británico crest"><b>FC Británico</b><button class="up" id="up" aria-label="Refresh"><i></i><span id="upt">Loading</span></button></header>
@@ -138,5 +145,7 @@ input{width:100%;font:16px Inter,sans-serif;padding:14px;border-radius:14px;bord
 <nav class="tab" id="tab"></nav>
 <script src="football.js" defer></script>
 <script src="admin.js" defer></script>
+<script src="money.js" defer></script>
+<script src="more.js" defer></script>
 <script src="app.js" defer></script>
 </body></html>

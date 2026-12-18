@@ -91,7 +91,7 @@ function render() {
   $('#app').innerHTML = V ? V() : home();
   if (X && X.wire) X.wire(r);
   if (r.v === 'tasks') tasksWire();
-  if (r.v === 'calendar') calWire();
+  if (r.v === 'calendar' && !X) calWire();
   if (r.v === 'football' && !X) document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { location.hash = 'football-' + b.dataset.t; }));
   const ib = $('#install'); if (ib) ib.addEventListener('click', install);
   const po = $('#pon'); if (po) po.addEventListener('click', pushOn);
@@ -125,15 +125,16 @@ function home() {
     ['Tasks', myTasks.length ? (late ? '<i class="dot"></i>' : '') + myTasks.length + ' open for you' : 'Nothing for you', '#tasks'],
     ['Money', fe.owed != null ? eur(fe.owed) + ' in fees owed' : 'Fees and payments', '#money'],
     ['Admin', adm ? `<i class="dot"></i>${adm} player${adm > 1 ? 's' : ''} to sort` : 'Players and Federation', '#admin'],
-    ['Sponsors & social', spon ? eur(spon) + ' signed' : 'Sponsors, media, socials', '#engage'],
+    ['Engagement', spon ? eur(spon) + ' sponsorship signed' : 'Sponsorship, media, socials', '#engage'],
     ['Calendar', nextEv ? esc(nextEv.title) + ', ' + dShort(nextEv.date) : 'Games and events', '#calendar']];
   const wk = F.week || [];
+  // Trial (Neil, 18 Dec): every team with a game this week gets a card. Example cards fill empty teams for Neil only until he has seen it.
+  const EX = { '2s': ['2nd team', 'Example opponent (h)', 'Sun 20 Dec, 11:00', ['White', '#FFFFFF']], '7s': ['7s', 'Example opponent (a)', 'Thu 17 Dec, 21:15', ['Borrowed', 'transparent']] };
+  const games = (F.games || []).map(x => !x.empty ? x : /^Neil/.test(me) && EX[x.view] ? { view: x.view, team: EX[x.view][0], vs: EX[x.view][1], when: EX[x.view][2], kit: EX[x.view][3], ex: true } : null).filter(Boolean);
   return `<h1 class="hi">${greet()}${me ? ', ' + esc(me.split(' ')[0]) : ''}</h1>
   <p class="sub">${att ? att + ' thing' + (att > 1 ? 's' : '') + ' to look at this week.' : 'Nothing needs you right now.'}</p>
-  ${g ? `<a class="hero" href="#football-${esc(g.view)}"><img src="crest.webp" alt="" width="40" height="40"><div class="t"><small>${esc(g.team)}</small><b>${esc(String(g.vs).replace(/\s*\((h|a)\)$/, ''))}</b><small>${/\(a\)$/.test(g.vs) ? 'Away' : 'Home'} · ${esc(g.kit ? g.kit[0] : '')} kit</small></div><div class="ko">${kickoff(g.when)}</div></a>` : ''}
+  ${games.length ? `<h2 class="sec">This week's games</h2>${games.map(x => `<a class="hero${x.ex ? ' ex' : ''}" href="#football-${esc(x.view)}"><img src="crest.webp" alt="" width="40" height="40"><div class="t"><small>${esc(x.team)}${x.ex ? ' · example' : ''}</small><b>${esc(String(x.vs).replace(/\s*\((h|a)\)$/, ''))}</b><small>${/\(a\)$/.test(x.vs) ? 'Away' : 'Home'} · ${esc(x.kit ? x.kit[0] : '')} kit</small></div><div class="ko">${kickoff(x.when)}</div></a>`).join('')}` : ''}
   <div class="tiles">${tiles.map(([n, s, h]) => `<a class="tile" href="${h}"><b>${n}</b><span>${s}</span></a>`).join('')}</div>
-  ${wk.length ? `<div class="card"><h3>This week</h3><div class="week">${wk.map(d => `<div class="${d[0] === F.today ? 'on' : ''}">${esc(d[0])}<b>${esc(d[1])}</b><i class="${d[2].length ? 'e' : ''}"></i></div>`).join('')}</div>
-  <div class="wk">${wk.flatMap(d => d[2].map(e => `<div><span>${esc(d[0])} · ${esc(e[0])}</span><span>${esc(e[1])}</span></div>`)).join('')}</div></div>` : ''}
   ${pushCard()}
   ${installCard()}`;
 }
