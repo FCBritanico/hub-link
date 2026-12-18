@@ -57,9 +57,11 @@ function waMsg(t) {
 
 /* Match pack PDF: the hub saves each pack it makes; the app fetches the latest one for the team and shares or downloads it */
 let packFile = null;
+// After making a new pack in the hub, the next tap fetches it again
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-fresh]')) { packFile = null; const b = document.getElementById('ppack'); if (b) b.textContent = 'Match pack PDF'; } });
 async function sharePack(m) {
   const made = 'Made ' + new Date(packFile.at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + '. ';
-  const url = URL.createObjectURL(packFile.file), dl = ` <a href="${url}" download="${window.FCB.esc(packFile.file.name)}">Download instead</a>`;
+  const F = window.FCB, url = URL.createObjectURL(packFile.file), dl = ` <a href="${url}" download="${F.esc(packFile.file.name)}">Download instead</a> · <a href="${F.API}?k=${encodeURIComponent(F.store.get('s') || '')}&page=football&view=${packFile.t}.pack" target="_blank" rel="noopener" data-fresh="1">Make a fresh one</a>`;
   if (navigator.canShare && navigator.canShare({ files: [packFile.file] })) {
     try { await navigator.share({ files: [packFile.file], title: packFile.file.name }); m.innerHTML = made + 'Shared.' + dl; return true; }
     catch (e) { if (e.name === 'NotAllowedError') { m.innerHTML = made + 'Tap the button again to share it.' + dl; return false; } m.innerHTML = made + 'Not shared.' + dl; return true; }
@@ -73,7 +75,7 @@ async function packTap(pp) {
   pp.disabled = true; m.textContent = 'Getting the match pack…';
   try {
     const j = await (await fetch(F.API + '?api=apppack&t=' + t + '&s=' + encodeURIComponent(F.store.get('s') || ''))).json();
-    if (!j.ok) { m.innerHTML = j.none ? `No match pack yet. Make it once in the full hub (Football, ${t}, Match pack PDF), then tap here again. <a href="${F.API}?k=${encodeURIComponent(F.store.get('s') || '')}&page=football&view=${t}" target="_blank" rel="noopener">Open the full hub</a>` : 'Could not get it: ' + F.esc(j.error || 'try again'); return; }
+    if (!j.ok) { m.innerHTML = j.none ? `No match pack yet. <a href="${F.API}?k=${encodeURIComponent(F.store.get('s') || '')}&page=football&view=${t}.pack" target="_blank" rel="noopener" data-fresh="1">Make it now</a>: the hub opens and makes it on this phone (about 20 seconds). Then come back here and tap Match pack PDF again.` : 'Could not get it: ' + F.esc(j.error || 'try again'); return; }
     const bin = atob(j.b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
     packFile = { t, at: j.at, file: new File([u], j.name, { type: 'application/pdf' }) };
     pp.textContent = 'Share the match pack';
