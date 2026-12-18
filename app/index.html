@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FC Británico hub</title>
+<meta name="theme-color" content="#14234B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FCB hub">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F2F3F7,#0B1230);--card:light-dark(#fff,#141D42);--ink:light-dark(#14234B,#E8ECF6);--mut:light-dark(#5B6480,#9EA9CC);--line:light-dark(#E3E6EE,#243063);--navy:#14234B;--hero:light-dark(#14234B,#1C2D66);--yel:#F5C518;--red:#D7263D;--in:light-dark(#14234B,#AFC0EE);--wait:light-dark(#E2A400,#F5C518);--out:light-dark(#B8BECC,#4A5585);--soft:light-dark(#EEF0F6,#1B2654);--h:Montserrat,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:var(--h);font-weight:700;margin:0;line-height:1.15;letter-spacing:-.01em}
+button,a{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid #6C8CE0;outline-offset:2px;border-radius:8px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 18px 10px;display:flex;align-items:center;gap:10px}
+.top img,.hero img{width:34px;height:34px;border-radius:50%}
+.top b{font:700 16px var(--h)}
+.top .up{margin-left:auto;font-size:12px;color:var(--mut);display:flex;align-items:center;gap:6px;min-height:44px;padding:0 4px}
+.top .up i{width:8px;height:8px;border-radius:50%;background:#3BA55C;display:inline-block}
+.top .up.old i{background:var(--wait)}
+main{max-width:720px;margin:0 auto;padding:4px 16px 24px}
+.hi{font-size:28px;margin:6px 2px 2px}
+.sub{color:var(--mut);font-size:14px;margin:0 2px 14px}
+.card{background:var(--card);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 1px 0 var(--line)}
+.hero{background:var(--hero);color:#fff;border-radius:18px;padding:16px;display:flex;align-items:center;gap:12px;margin:12px 0;text-decoration:none}
+.hero .t{flex:1}
+.hero small{display:block;opacity:.75;font-size:13px}
+.hero b{display:block;font:700 19px/1.2 var(--h);margin:2px 0}
+.ko{background:var(--yel);color:#14234B;border-radius:12px;padding:8px 11px;font:700 14px/1.2 var(--h);text-align:center;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--card);border-radius:18px;padding:14px;min-height:104px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;text-decoration:none;box-shadow:0 1px 0 var(--line)}
+.tile b{font:700 17px var(--h)}
+.tile span{font-size:13px;color:var(--mut)}
+.tile.ext span:after{content:" ›"}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:6px;vertical-align:1px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.week div{padding:8px 0;border-radius:12px;font-size:12px;color:var(--mut)}
+.week div b{display:block;font:700 16px var(--h);color:var(--ink)}
+.week div.on{background:var(--navy);color:#C9D4F2}.week div.on b{color:#fff}
+.week i{display:block;height:6px;margin-top:4px}
+.week i.e:after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--yel)}
+.wk{margin-top:10px;font-size:14px}
+.wk div{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line)}
+.wk div:first-child{border-top:0}
+h3{font-size:17px;margin-bottom:6px}
+.att a{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:11px 0;border-top:1px solid var(--line);text-decoration:none;min-height:44px}
+.att a:first-of-type{border-top:0}
+.att small{display:block;color:var(--mut);font-size:13px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--soft);border-radius:14px;padding:4px;margin:4px 0 6px}
+.seg button{border-radius:11px;padding:10px 0;font:600 15px var(--h);color:var(--mut);min-height:44px}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.big{font:800 46px/1 var(--h)}
+.big small{font:600 18px var(--h);color:var(--mut)}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--soft);margin:12px 0 8px}
+.bar i{display:block;height:100%}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut)}
+.key span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--c)}
+.pos{margin-top:12px}
+.pos h4{font:600 13px var(--h);color:var(--mut);margin:0 0 4px}
+.ppl{display:flex;flex-wrap:wrap;gap:6px}
+.p{border-radius:999px;padding:6px 11px;font-size:14px;background:var(--soft);display:inline-flex;align-items:center;gap:6px}
+.p:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.p.U{color:var(--mut);text-decoration:line-through;text-decoration-color:var(--out)}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:15px;margin-top:4px}
+.meta dt{color:var(--mut)}.meta dd{margin:0}
+.kit{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;border:1px solid var(--line)}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border-radius:14px;background:var(--navy);color:#fff;font:600 16px var(--h);margin-top:10px;text-decoration:none}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row2 .card{margin:0}
+.tab{position:fixed;left:0;right:0;bottom:0;z-index:6;background:light-dark(rgba(255,255,255,.94),rgba(11,18,48,.94));backdrop-filter:blur(12px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.tab a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;text-decoration:none;color:var(--mut);padding:6px 0;min-height:48px}
+.tab a.on{color:var(--ink);font-weight:600}
+.tab svg{width:24px;height:24px}
+input{width:100%;font:16px Inter,sans-serif;padding:14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);margin-top:8px}
+.note{font-size:13px;color:var(--mut)}
+.skel{height:120px;border-radius:18px;background:linear-gradient(90deg,var(--soft),var(--card),var(--soft));background-size:200% 100%;animation:sh 1.2s infinite;margin:12px 0}
+@keyframes sh{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.skel{animation:none}}
+@media(min-width:720px){.tiles{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head><body>
+<header class="top"><img src="crest.webp" alt="FC Británico crest"><b>FC Británico</b><button class="up" id="up" aria-label="Refresh"><i></i><span id="upt">Loading</span></button></header>
+<main id="app"><div class="skel"></div><div class="skel"></div></main>
+<nav class="tab" id="tab"></nav>
+<script src="app.js" defer></script>
+</body></html>
