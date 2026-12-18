@@ -11,12 +11,13 @@ const store = {
 };
 let D = store.get('data'), loading = false;
 const ic = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
-const ICON = { home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>', ball: '<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/>', grid: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>' };
+const ICON = { check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', cal: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>', home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>', ball: '<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/>', grid: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>' };
 const COL = { A: 'var(--in)', P: 'var(--wait)', U: 'var(--out)', N: 'var(--out)' };
 const POS = ['Keeper', 'Defender', 'Midfielder', 'Forward'];
 const POSN = { Keeper: 'Keepers', Defender: 'Defenders', Midfielder: 'Midfielders', Forward: 'Forwards' };
 const TEAM = { '1s': '1st team', '2s': '2nd team', '7s': '7s' };
 
+/* ---------- data ---------- */
 function ago(iso) {
   if (!iso) return '';
   const m = Math.round((Date.now() - new Date(iso)) / 60000);
@@ -44,6 +45,7 @@ async function load() {
   loading = false; render();
 }
 
+/* ---------- sign in (the hub's email code) ---------- */
 function signin(step, email) {
   $('#tab').innerHTML = '';
   $('#upt').textContent = 'Sign in';
@@ -71,10 +73,11 @@ function signin(step, email) {
   const b = $('#back'); if (b) b.addEventListener('click', () => signin());
 }
 
+/* ---------- routes ---------- */
 function route() { const h = location.hash.slice(1).split('-'); return { v: h[0] || 'home', t: h[1] || '1s' }; }
 function tabs(v) {
-  $('#tab').innerHTML = [['home', 'Home', 'home'], ['football', 'Football', 'ball'], ['hub', 'Full hub', 'grid']].map(([k, n, i]) =>
-    `<a href="${k === 'hub' ? HUB : '#' + k}" class="${k === v ? 'on' : ''}" ${k === 'hub' ? 'target="_blank" rel="noopener"' : ''}>${ic(ICON[i])}${n}</a>`).join('');
+  $('#tab').innerHTML = [['home', 'Home', 'home'], ['football', 'Football', 'ball'], ['tasks', 'Tasks', 'check'], ['calendar', 'Calendar', 'cal'], ['hub', 'Full hub', 'grid']].map(([k, n, i]) =>
+    `<a href="${k === 'hub' ? HUB : '#' + k}" class="${k === v || (k === 'home' && /money|admin|engage/.test(v)) ? 'on' : ''}" ${k === 'hub' ? 'target="_blank" rel="noopener"' : ''}>${ic(ICON[i])}${n}</a>`).join('');
 }
 function render() {
   stamp();
@@ -83,11 +86,17 @@ function render() {
     if (!loading) $('#app').innerHTML = '<div class="card">Nothing to show yet. Check your connection, then tap the word at the top right to try again.</div>'; return;
   }
   const r = route(); tabs(r.v);
-  $('#app').innerHTML = r.v === 'football' ? football(r.t) : home();
+  const V = { football: () => football(r.t), tasks: tasksView, money: moneyView, admin: adminView, engage: engageView, calendar: calView }[r.v];
+  $('#app').innerHTML = V ? V() : home();
+  if (r.v === 'tasks') tasksWire();
+  if (r.v === 'calendar') calWire();
   if (r.v === 'football') document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { location.hash = 'football-' + b.dataset.t; }));
   const ib = $('#install'); if (ib) ib.addEventListener('click', install);
+  const po = $('#pon'); if (po) po.addEventListener('click', pushOn);
+  const pt = $('#ptest'); if (pt) pt.addEventListener('click', pushTest);
 }
 
+/* ---------- home ---------- */
 function greet() { const h = new Date().getHours(); return h < 12 ? 'Morning' : h < 18 ? 'Afternoon' : 'Evening'; }
 function nextGame(S) {
   const g = (S.football && S.football.games) || [];
@@ -104,20 +113,30 @@ function home() {
   const S = D.snap, F = S.football || {}, me = (D.me && D.me.name) || '';
   const att = (F.attention || []).length;
   const g = nextGame(S);
+  const X = A() || {}, me1 = (D.me && D.me.name) || '';
+  const myTasks = (X.tasks || []).filter(t => t.owner === me1 && t.status !== 'Done'), late = myTasks.filter(t => t.due && t.due < todayIso()).length;
+  const fe = (X.finance && X.finance.fees) || {}, adm = ((X.admin && X.admin.list) || []).filter(x => x.status || (!x.staff && x.medState === 'expired')).length;
+  const evs = (X.calendar && X.calendar.events) || [], nextEv = evs.find(e => e.date >= todayIso() && e.kind === 'game') || evs.find(e => e.date >= todayIso() && e.kind !== 'train');
+  const spon = (X.sponsors || []).filter(x => x.stage === 'Signed').reduce((a, x) => a + (+x.deal || 0), 0);
   const tiles = [
-    ['Football', att ? `<i class="dot"></i>${att} to look at` : 'All in order', '#football', 0],
-    ['Money', 'Fees and payments', HUB, 1], ['Admin', 'Players and Federation', HUB, 1],
-    ['Sponsors & social', 'Sponsors, media, socials', HUB, 1], ['Tasks', 'Everyone\u2019s list', HUB, 1], ['Calendar', 'Games and events', HUB, 1]];
+    ['Football', att ? `<i class="dot"></i>${att} to look at` : 'All in order', '#football'],
+    ['Tasks', myTasks.length ? (late ? '<i class="dot"></i>' : '') + myTasks.length + ' open for you' : 'Nothing for you', '#tasks'],
+    ['Money', fe.owed != null ? eur(fe.owed) + ' in fees owed' : 'Fees and payments', '#money'],
+    ['Admin', adm ? `<i class="dot"></i>${adm} player${adm > 1 ? 's' : ''} to sort` : 'Players and Federation', '#admin'],
+    ['Sponsors & social', spon ? eur(spon) + ' signed' : 'Sponsors, media, socials', '#engage'],
+    ['Calendar', nextEv ? esc(nextEv.title) + ', ' + dShort(nextEv.date) : 'Games and events', '#calendar']];
   const wk = F.week || [];
   return `<h1 class="hi">${greet()}${me ? ', ' + esc(me.split(' ')[0]) : ''}</h1>
   <p class="sub">${att ? att + ' thing' + (att > 1 ? 's' : '') + ' to look at this week.' : 'Nothing needs you right now.'}</p>
   ${g ? `<a class="hero" href="#football-${esc(g.view)}"><img src="crest.webp" alt="" width="40" height="40"><div class="t"><small>${esc(g.team)}</small><b>${esc(String(g.vs).replace(/\s*\((h|a)\)$/, ''))}</b><small>${/\(a\)$/.test(g.vs) ? 'Away' : 'Home'} · ${esc(g.kit ? g.kit[0] : '')} kit</small></div><div class="ko">${kickoff(g.when)}</div></a>` : ''}
-  <div class="tiles">${tiles.map(([n, s, h, ext]) => `<a class="tile${ext ? ' ext' : ''}" href="${h}" ${ext ? 'target="_blank" rel="noopener"' : ''}><b>${n}</b><span>${s}</span></a>`).join('')}</div>
+  <div class="tiles">${tiles.map(([n, s, h]) => `<a class="tile" href="${h}"><b>${n}</b><span>${s}</span></a>`).join('')}</div>
   ${wk.length ? `<div class="card"><h3>This week</h3><div class="week">${wk.map(d => `<div class="${d[0] === F.today ? 'on' : ''}">${esc(d[0])}<b>${esc(d[1])}</b><i class="${d[2].length ? 'e' : ''}"></i></div>`).join('')}</div>
   <div class="wk">${wk.flatMap(d => d[2].map(e => `<div><span>${esc(d[0])} · ${esc(e[0])}</span><span>${esc(e[1])}</span></div>`)).join('')}</div></div>` : ''}
+  ${pushCard()}
   ${installCard()}`;
 }
 
+/* ---------- football ---------- */
 function football(t) {
   const S = D.snap, T = (S.teams || {})[t] || { players: [] }, F = S.football || {};
   const G = (F.games || []).find(g => g.view === t) || {};
@@ -141,9 +160,197 @@ function football(t) {
   <dt>Kit</dt><dd><span class="kit" style="background:${kitc}"></span>${esc(T.kit || '')}${T.theirKit ? ` <span class="note">(they wear ${esc(String(T.theirKit).toLowerCase())})</span>` : ''}</dd></dl></div>
   ${t !== '7s' ? `<div class="row2"><div class="card"><div class="note">Tuesday training</div><div class="big" style="font-size:34px">${tue}</div></div>${t === '1s' ? `<div class="card"><div class="note">Thursday training</div><div class="big" style="font-size:34px">${thu}</div></div>` : `<div class="card"><div class="note">Not answered</div><div class="big" style="font-size:34px">${(tr.unanswered || {})[t] || 0}</div></div>`}</div>` : ''}
   ${attn.length ? `<div class="card att"><h3>Needs attention</h3>${attn.map(x => `<a href="${HUB}" target="_blank" rel="noopener"><span>${esc(x.title)}<small>${esc(x.note || '')}</small></span><span>›</span></a>`).join('')}</div>` : ''}
+  ${recruitCard()}
   <a class="btn ghost" href="${HUB}" target="_blank" rel="noopener">Pick the squad in the full hub</a>`;
 }
 
+
+/* ---------- shared bits for the other areas ---------- */
+const A = () => (D && D.areas) || null;
+const eur = n => (n < 0 ? '−' : '') + '€' + Math.abs(Math.round(+n || 0)).toLocaleString('en-GB');
+const dShort = s => { if (!s) return ''; const d = new Date(String(s).slice(0, 10) + 'T12:00'); return isNaN(d) ? esc(s) : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); };
+const todayIso = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const waiting = () => `<div class="card"><p class="note">This part is still loading. Tap the word at the top right in a minute to refresh.</p></div>`;
+const back = () => `<a class="bk" href="#home">‹ Home</a>`;
+
+/* ---------- tasks ---------- */
+const STAGES = ['New', 'Agreed', 'In progress', 'Waiting', 'Done'];
+const DEPTS = ['Operations', 'Football', 'Engagement', 'Committee'];
+let taskWho = store.get('taskwho') || 'mine', taskOpen = null, taskAdd = false;
+function tasksView() {
+  const X = A(); if (!X) return back() + '<h1 class="hi">Tasks</h1>' + waiting();
+  const me = (D.me && D.me.name) || '', T = X.tasks || [];
+  const list = T.filter(t => taskWho === 'all' || t.owner === me);
+  const open = list.filter(t => t.status !== 'Done'), done = list.filter(t => t.status === 'Done');
+  const today = todayIso();
+  const row = t => `<div class="tk${t.status === 'Done' ? ' dn' : ''}${taskOpen === t.id ? ' op' : ''}">
+    <button class="tick" data-tick="${esc(t.id)}" aria-label="${t.status === 'Done' ? 'Mark not done' : 'Mark done'}">${t.status === 'Done' ? '✓' : ''}</button>
+    <button class="tt" data-open="${esc(t.id)}"><b>${esc(t.title)}</b><small>${esc(t.owner || 'No one yet')}${t.due ? ' · <span class="' + (t.status !== 'Done' && t.due < today ? 'late' : '') + '">' + dShort(t.due) + '</span>' : ''}${t.status !== 'Done' ? ' · ' + esc(t.status) : ''}</small></button></div>
+    ${taskOpen === t.id ? taskForm(t, X) : ''}`;
+  const groups = STAGES.filter(s => s !== 'Done').map(s => [s, open.filter(t => t.status === s).sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1)]).filter(g => g[1].length);
+  return `${back()}<h1 class="hi">Tasks</h1><p class="sub">${open.length ? open.length + ' open' + (taskWho === 'mine' ? ' for you' : '') : 'Nothing open' + (taskWho === 'mine' ? ' for you' : '')}.</p>
+  <div class="seg s2"><button data-who="mine" class="${taskWho === 'mine' ? 'on' : ''}">Mine</button><button data-who="all" class="${taskWho === 'all' ? 'on' : ''}">Everyone</button></div>
+  ${taskAdd ? `<div class="card"><h3>New task</h3>${taskForm({ owner: me, status: 'New' }, X, true)}</div>` : `<button class="btn ghost" id="tadd">+ Add a task</button>`}
+  ${groups.map(([s, l]) => `<div class="card"><h3>${esc(s)}</h3>${l.map(row).join('')}</div>`).join('')}
+  ${done.length ? `<div class="card"><h3>Done lately</h3>${done.slice(0, 8).map(row).join('')}</div>` : ''}
+  <p class="note">Everyone sees the same list as the full hub.</p>`;
+}
+function taskForm(t, X, isNew) {
+  const ppl = X.people || [], opt = (l, v) => l.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
+  return `<form class="tf" data-id="${esc(t.id || '')}">
+    ${isNew ? `<label>What needs doing<input name="title" required maxlength="160"></label>` : ''}
+    <label>Stage<div class="chips">${STAGES.map(s => `<label class="chip"><input type="radio" name="status" value="${s}"${s === t.status ? ' checked' : ''}><span>${s}</span></label>`).join('')}</div></label>
+    <div class="two"><label>Who<select name="owner"><option value="">No one yet</option>${opt(ppl, t.owner)}</select></label>
+    <label>By when<input type="date" name="due" value="${esc(t.due || '')}"></label></div>
+    ${isNew ? `<label>Area<select name="dept">${opt(DEPTS, t.dept || 'Committee')}</select></label>` : ''}
+    <label>Latest note<textarea name="note" rows="2" maxlength="600">${esc(t.note || '')}</textarea></label>
+    ${!isNew && t.noteBy ? `<p class="note">Note by ${esc(t.noteBy)}${t.noteOn ? ', ' + dShort(t.noteOn) : ''}</p>` : ''}
+    <button class="btn">${isNew ? 'Add the task' : 'Save'}</button>${isNew ? '<button type="button" class="btn ghost" id="tcancel">Cancel</button>' : ''}<p class="note" id="tmsg"></p></form>`;
+}
+async function taskSave(params) {
+  const q = Object.keys(params).map(k => k + '=' + encodeURIComponent(params[k])).join('&');
+  const j = await (await fetch(API + '?api=apptask&s=' + encodeURIComponent(store.get('s')) + '&' + q)).json();
+  if (!j.ok) throw new Error(j.error || 'not saved');
+  D.areas.tasks = j.tasks; store.set('data', D); return j.task;
+}
+function tasksWire() {
+  document.querySelectorAll('[data-who]').forEach(b => b.addEventListener('click', () => { taskWho = b.dataset.who; store.set('taskwho', taskWho); render(); }));
+  document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => { taskOpen = taskOpen === b.dataset.open ? null : b.dataset.open; render(); }));
+  const ad = $('#tadd'); if (ad) ad.addEventListener('click', () => { taskAdd = true; render(); });
+  const cc = $('#tcancel'); if (cc) cc.addEventListener('click', () => { taskAdd = false; render(); });
+  document.querySelectorAll('[data-tick]').forEach(b => b.addEventListener('click', async () => {
+    const t = (A().tasks || []).find(x => x.id === b.dataset.tick); if (!t) return;
+    b.disabled = true; b.textContent = '…';
+    try { await taskSave({ id: t.id, status: t.status === 'Done' ? 'In progress' : 'Done' }); } catch (e) { alertNote(e); }
+    render();
+  }));
+  document.querySelectorAll('form.tf').forEach(f => f.addEventListener('submit', async ev => {
+    ev.preventDefault(); const m = f.querySelector('#tmsg'); m.textContent = 'Saving…';
+    const fd = new FormData(f), p = {}; fd.forEach((v, k) => p[k] = v); if (f.dataset.id) p.id = f.dataset.id;
+    try { await taskSave(p); taskOpen = null; taskAdd = false; render(); } catch (e) { m.textContent = 'Not saved: ' + (e.message || e) + '. Try again.'; }
+  }));
+}
+function alertNote(e) { console.warn(e); const m = document.createElement('div'); m.className = 'toast'; m.textContent = 'Not saved. Check your connection and try again.'; document.body.appendChild(m); setTimeout(() => m.remove(), 4000); }
+
+/* ---------- money ---------- */
+function moneyView() {
+  const X = A(); if (!X || !X.finance) return back() + '<h1 class="hi">Money</h1>' + waiting();
+  const F = X.finance, fe = F.fees || {}, s = F.season || {};
+  return `${back()}<h1 class="hi">Money</h1><p class="sub">${esc(F.cashNote || '')}</p>
+  <div class="row2"><div class="card"><small class="lb">In the bank</small><div class="num">${eur(F.cashToday)}</div></div>
+  <div class="card"><small class="lb">Fees owed</small><div class="num">${eur(fe.owed)}</div><small class="note">${fe.players || 0} players</small></div></div>
+  ${(F.attention || []).length ? `<div class="card att"><h3><i class="dot"></i>Needs a look</h3>${F.attention.map(a => `<div class="li"><b>${esc(a.title)}</b><small>${esc(a.note || '')}</small></div>`).join('')}</div>` : ''}
+  <div class="card"><h3>The season</h3><dl class="meta"><dt>End of July</dt><dd>${eur(s.end)} expected</dd><dt>Lowest point</dt><dd>${eur(s.low)} around ${esc(s.lowD || '')}</dd>${s.budget != null ? `<dt>Budget said</dt><dd>${eur(s.budget)}</dd>` : ''}<dt>Fees paid so far</dt><dd>${s.rate || 0}%</dd></dl></div>
+  <div class="card"><h3>Fees</h3><dl class="meta"><dt>Owed in total</dt><dd>${eur(fe.owed)} from ${fe.players || 0} players</dd><dt>2+ months behind</dt><dd>${fe.behind2 || 0} players, ${eur(fe.owed2)}</dd><dt>Paid nothing yet</dt><dd>${fe.never || 0}</dd></dl>
+  <p class="note">Fee emails go out with a Pay button, and card payments tick themselves off every hour.</p></div>
+  ${(F.upcoming || []).length ? `<div class="card"><h3>Coming up</h3>${F.upcoming.map(u => `<div class="ln"><span>${esc(u[0])}<small>${esc(u[2])} · ${esc(u[3])}</small></span><b>${eur(u[4])}</b></div>`).join('')}</div>` : ''}
+  ${(F.recent || []).length ? `<div class="card"><h3>Latest in the bank</h3>${F.recent.slice().reverse().map(r => `<div class="ln"><span>${esc(r[1] || '')}<small>${esc(r[2] || '')} · ${dShort(r[0])}</small></span><b class="${+r[3] > 0 ? 'pos' : ''}">${eur(r[3])}</b></div>`).join('')}</div>` : ''}
+  <a class="btn ghost" href="${HUB}" target="_blank" rel="noopener">Upload a bank file or invoice in the full hub</a>`;
+}
+
+/* ---------- admin ---------- */
+function adminView() {
+  const X = A(); if (!X) return back() + '<h1 class="hi">Admin</h1>' + waiting();
+  const L = (X.admin && X.admin.list) || [], players = L.filter(x => !x.staff);
+  const in31 = (() => { const d = new Date(Date.now() + 31 * 864e5); return d.toISOString().slice(0, 10); })();
+  const blocked = L.filter(x => x.status), soon = players.filter(x => !x.status && x.med && x.med <= in31);
+  const K = X.kit || {}, I = (X.inbox && X.inbox.list) || [];
+  return `${back()}<h1 class="hi">Admin</h1><p class="sub">Registrations, medicals, the Federation and the boot room.</p>
+  <div class="card att"><h3>${blocked.length || soon.length ? '<i class="dot"></i>' : ''}Players and medicals</h3>
+  ${blocked.map(x => `<div class="li"><b>${esc(x.name)}${x.staff ? ': licence to sort' : " can't play yet"}</b><small>${esc(x.status)}${x.need ? '. ' + esc(x.need) : ''}</small></div>`).join('')}
+  ${soon.map(x => `<div class="li"><b>${esc(x.name)}: medical ${x.medState === 'expired' ? 'has run out' : 'runs out ' + dShort(x.med)}</b><small>${x.appt ? 'Medical booked ' + dShort(x.appt) : 'No medical booked yet'}</small></div>`).join('')}
+  ${!blocked.length && !soon.length ? '<p class="note">Everyone is registered with a valid medical.</p>' : ''}
+  <p class="note">${players.length} players on the list, updated ${dShort(X.admin && X.admin.asOf)}.</p></div>
+  <div class="card att"><h3>Federation inbox</h3>${I.slice(0, 6).map(m => `<div class="li"><b>${esc(m.subject || '')}</b><small>${dShort(m.date)}${m.owner ? ' · ' + esc(m.owner) : ''}${m.summary ? ' · ' + esc(m.summary) : ''}</small></div>`).join('') || '<p class="note">Nothing new.</p>'}</div>
+  <div class="card"><h3>Boot room</h3>${K.due ? `<p><i class="dot"></i>This month's kit count is due.</p>` : ''}
+  <dl class="meta">${Object.keys(K.checkers || {}).map(k => `<dt>${esc(k)} kit</dt><dd>${esc(K.checkers[k])} checks it</dd>`).join('')}</dl>
+  ${(K.counts || []).map(c => `<p class="note">${esc(c.set)} kit, ${dShort(c.on)}: ${esc(c.shirts || '')}</p>`).join('')}
+  ${(K.buy || []).map(b => `<p class="note">To decide: ${esc(b.item)}${b.cost ? ', ' + eur(b.cost) : ''}</p>`).join('')}</div>`;
+}
+
+/* ---------- sponsors & social ---------- */
+function engageView() {
+  const X = A(); if (!X) return back() + '<h1 class="hi">Sponsors and social</h1>' + waiting();
+  const S = X.sponsors || [], by = k => S.filter(x => x.stage === k);
+  const signed = by('Signed'), total = signed.reduce((a, x) => a + (+x.deal || 0), 0), target = 5000;
+  const talking = by('Talking'), warm = by('Warm'), emailed = by('Emailed');
+  const M = X.media || {}, So = X.social || {};
+  const li = l => l.map(x => `<div class="li"><b>${esc(x.n)}</b><small>${esc(x.s || '')}${x.next ? ' · ' + esc(x.next) : ''}</small></div>`).join('');
+  return `${back()}<h1 class="hi">Sponsors and social</h1>
+  <div class="card"><h3>Sponsorship</h3><div class="num">${eur(total)} <small class="note">of ${eur(target)} this season</small></div>
+  <div class="bar"><i style="width:${Math.min(100, total / target * 100)}%;background:var(--in)"></i></div>
+  <div class="key"><span style="--c:var(--in)">${signed.length} signed</span><span style="--c:var(--wait)">${talking.length} talking</span><span style="--c:var(--out)">${warm.length} warm, ${emailed.length} emailed</span></div></div>
+  ${talking.length || warm.length ? `<div class="card att"><h3>Worth a push</h3>${li(talking.concat(warm).slice(0, 8))}</div>` : ''}
+  <div class="card att"><h3>Socials</h3>${(So.up || []).map(e => `<div class="li"><b>${esc(e.what)}</b><small>${e.date ? dShort(e.date) : esc(e.rough || 'Date to set')}${e.where ? ' · ' + esc(e.where) : ''}${!e.venue ? ' · venue to book' : ''}</small></div>`).join('') || '<p class="note">Nothing planned yet.</p>'}
+  <p class="note">Quizzes this season: ${So.quizDone || 0} of ${So.quizTarget || 8}.</p></div>
+  <div class="card att"><h3>Media</h3>${(M.games || []).map(g => `<div class="li"><b>${esc(g.title)}</b><small>${dShort(g.date)}${(g.jobs || []).length ? ' · ' + g.jobs.length + ' jobs' : ''}${g.photos ? ' · photos in' : ' · photos wanted'}</small></div>`).join('') || '<p class="note">No games waiting on photos or posts.</p>'}
+  <p class="note">${(M.ideas || []).length} post ideas saved.</p></div>
+  <a class="btn ghost" href="${HUB}" target="_blank" rel="noopener">Add a sponsor or social in the full hub</a>`;
+}
+
+/* ---------- calendar ---------- */
+let calTeam = store.get('calteam') || 'all';
+function calView() {
+  const X = A(); if (!X || !X.calendar) return back() + '<h1 class="hi">Calendar</h1>' + waiting();
+  const C = X.calendar, today = todayIso();
+  const ev = (C.events || []).filter(e => e.date >= today && (calTeam === 'all' || (calTeam === 'games' ? e.kind === 'game' : e.kind === 'comm')));
+  const days = []; ev.forEach(e => { const d = days.find(x => x[0] === e.date); d ? d[1].push(e) : days.push([e.date, [e]]); });
+  const brk = C.breakFrom && today <= C.breakTo ? `<div class="card"><p class="note">Christmas break: no training ${dShort(C.breakFrom)} to ${dShort(C.breakTo)}.</p></div>` : '';
+  return `${back()}<h1 class="hi">Calendar</h1>
+  <div class="seg"><button data-cal="all" class="${calTeam === 'all' ? 'on' : ''}">Everything</button><button data-cal="games" class="${calTeam === 'games' ? 'on' : ''}">Games</button><button data-cal="comm" class="${calTeam === 'comm' ? 'on' : ''}">Committee</button></div>
+  ${brk}${days.slice(0, 30).map(([d, l]) => `<div class="card cal"><h3>${dShort(d)}</h3>${l.map(e => `<div class="ln"><span>${esc(e.title)}<small>${esc(e.where || '')}</small></span><b>${esc(e.time || '')}</b></div>`).join('')}</div>`).join('') || '<div class="card"><p class="note">Nothing in the next few weeks.</p></div>'}
+  ${C.sync && C.sync.comm ? `<a class="btn ghost" href="${esc(C.sync.comm)}" target="_blank" rel="noopener">Add the committee calendar to your phone</a>` : ''}`;
+}
+function calWire() { document.querySelectorAll('[data-cal]').forEach(b => b.addEventListener('click', () => { calTeam = b.dataset.cal; store.set('calteam', calTeam); render(); })); }
+
+/* ---------- recruitment (under Football) ---------- */
+function recruitCard() {
+  const X = A(); if (!X || !(X.recruit || []).length) return '';
+  const R = X.recruit, fresh = R.filter(x => x.stage === 'New');
+  const next = R.filter(x => x.when && x.when >= todayIso() && x.stage !== 'Not this time').slice(0, 5);
+  return `<div class="card att"><h3>${fresh.length ? '<i class="dot"></i>' : ''}Recruitment</h3>
+  ${fresh.slice(0, 5).map(x => `<div class="li"><b>${esc(x.name)}, new</b><small>${esc(x.pos || '')}${x.on ? ' · got in touch ' + dShort(x.on) : ''}</small></div>`).join('')}
+  ${next.map(x => `<div class="li"><b>${esc(x.name)}</b><small>${esc(x.stage)}${x.when ? ' · ' + dShort(x.when) : ''}${x.note ? ' · ' + esc(x.note) : ''}</small></div>`).join('')}
+  <p class="note">${R.length} people on the list, ${R.filter(x => /^(1s|2s)$/.test(x.stage || '')).length} now playing.</p></div>`;
+}
+
+/* ---------- notifications (Firebase Cloud Messaging, free) ---------- */
+// Public values from the club's Firebase project (safe to publish: they only identify the project).
+const PUSH = window.FCB_PUSH || { apiKey: '', authDomain: '', projectId: '', messagingSenderId: '', appId: '', vapidKey: '' };
+const FB = 'https://www.gstatic.com/firebasejs/13.5.1/';
+const pushReady = () => PUSH.apiKey && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+function pushCard() {
+  if (!pushReady() || DEMO) return '';
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (ios && !standalone()) return '';
+  const on = Notification.permission === 'granted' && store.get('push');
+  if (Notification.permission === 'denied') return `<div class="card"><h3>Notifications</h3><p class="note">They're blocked for this app. Turn them on in your phone's settings for this site, then come back.</p></div>`;
+  return on ? `<div class="card"><h3>Notifications are on</h3><p class="note">You'll get a nudge when something needs you.</p><button class="btn ghost" id="ptest">Send me a test</button><p class="note" id="pmsg"></p></div>`
+    : `<div class="card"><h3>Get notifications</h3><p class="note">A nudge on this phone when something needs you, like a squad to post or a task coming up.</p><button class="btn" id="pon">Turn on notifications</button><p class="note" id="pmsg"></p></div>`;
+}
+const loadJs = src => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = no; document.head.appendChild(e); });
+async function pushOn() {
+  const msg = $('#pmsg'); msg.textContent = 'One moment…';
+  try {
+    if (await Notification.requestPermission() !== 'granted') { msg.textContent = 'No problem. You can turn them on later.'; return render(); }
+    if (!window.firebase) { await loadJs(FB + 'firebase-app-compat.js'); await loadJs(FB + 'firebase-messaging-compat.js'); }
+    if (!firebase.apps.length) firebase.initializeApp(PUSH);
+    const reg = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready;
+    const token = await firebase.messaging().getToken({ vapidKey: PUSH.vapidKey, serviceWorkerRegistration: reg });
+    if (!token) throw new Error('no token');
+    const j = await (await fetch(API + '?api=apppush&s=' + encodeURIComponent(store.get('s')) + '&t=' + encodeURIComponent(token) + '&d=' + encodeURIComponent(navigator.userAgent.slice(0, 120)))).json();
+    if (!j.ok) throw new Error(j.error || 'not saved');
+    store.set('push', token); render();
+  } catch (e) { console.warn(e); msg.textContent = 'That didn\u2019t work (' + (e.message || e) + '). Try again in a moment.'; }
+}
+async function pushTest() {
+  const msg = $('#pmsg'); msg.textContent = 'Sending…';
+  try { const j = await (await fetch(API + '?api=apptest&s=' + encodeURIComponent(store.get('s')))).json();
+    msg.textContent = j.ok ? 'Sent. It should arrive in a few seconds.' : 'That didn\u2019t work: ' + (j.error || 'unknown'); }
+  catch (e) { msg.textContent = 'No connection. Try again in a moment.'; }
+}
+
+/* ---------- install ---------- */
 let deferred = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; if (D && D.snap) render(); });
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
@@ -157,6 +364,7 @@ function installCard() {
 }
 async function install() { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; render(); }
 
+/* ---------- start ---------- */
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
 $('#up').addEventListener('click', load);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && D && D.snap && Date.now() - new Date(D.snap.at) > 2 * 60000) load(); });
