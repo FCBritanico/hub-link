@@ -41,7 +41,7 @@ function squad(t) {
     <div class="big" style="font-size:34px">${n} <small>of ${want} picked</small></div>
     ${POS.map(ps => { const k = P.filter(x => x[1] === ps && pick.has(x[0])).length; return k ? `<span class="p" style="--c:var(--in)">${k} ${(k === 1 ? ps : POSN[ps]).toLowerCase()}</span> ` : ''; }).join('')}</div>
   ${byPos.map(([ps, L]) => `<div class="card"><h3>${POSN[ps]}</h3><div class="ppl">${L.sort((x, y) => 'APNU'.indexOf(x[2]) - 'APNU'.indexOf(y[2])).map(x => `<button class="pk${pick.has(x[0]) ? ' on' : ''} ${x[2]}" data-pk="${esc(x[0])}" style="--c:${COL[x[2]]}">${esc(x[0])}</button>`).join('')}</div></div>`).join('')}
-  <button class="btn" id="psave">Save the squad</button><a class="btn" id="pwa" href="https://wa.me/?text=${encodeURIComponent(waMsg(t))}" target="_blank" rel="noopener">Send to the WhatsApp group</a><p class="note">Opens WhatsApp with the message ready. Pick the team group and press send. <button class="linkb" id="pcopy">Copy it instead</button></p><p class="note" id="pmsg2"></p><a class="btn ghost" href="${window.FCB.API}?k=${encodeURIComponent(window.FCB.store.get('s') || '')}&page=football&view=${t}" target="_blank" rel="noopener">Match pack PDF</a><p class="note">WhatsApp links can't carry a file, so send the PDF straight after the squad message: tap here, tap "Match pack PDF" in the full hub, then share it to the group.</p>
+  <button class="btn" id="psave">Save the squad</button><a class="btn" id="pwa" href="https://wa.me/?text=${encodeURIComponent(waMsg(t))}" target="_blank" rel="noopener">Send to the WhatsApp group</a><p class="note">Opens WhatsApp with the message ready. Pick the team group and press send. <button class="linkb" id="pcopy">Copy it instead</button></p><p class="note" id="pmsg2"></p><button class="btn ghost" id="ppack" data-t="${t}">Match pack PDF</button><p class="note" id="ppmsg">Puts the latest match pack on your phone, ready to share in the WhatsApp group straight after the squad message.</p>
   ${t === '1s' && us ? `<div class="card"><h3>Us this season</h3><dl class="meta"><dt>League</dt><dd>${esc(us.pos)}, ${esc(us.pts)} pts (${esc(us.record)})</dd><dt>Goals</dt><dd>${esc(us.gf)} for, ${esc(us.ga)} against</dd><dt>Clean sheets</dt><dd>${esc(us.cs)}</dd></dl>
     ${(us.results || []).slice(-5).reverse().map(x => `<div class="ln"><span>${esc(x[1])} ${esc(x[2])}<small>${esc(x[0])}${x[5] ? ' · ' + esc(x[5]) : ''}</small></span><b>${esc(x[3])}</b></div>`).join('')}<p class="note">${esc(us.asOf || '')}</p></div>` : ''}`;
 }
@@ -53,6 +53,33 @@ function waMsg(t) {
   POS.forEach(ps => { const L = P.filter(x => x[1] === ps && pick.has(x[0])).map(x => x[0]); if (L.length) lines.push(POSN[ps] + ': ' + L.join(', ')); });
   lines.push('', `If you can't make it, tell ${TELL[t]} as soon as possible.`);
   return lines.filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n').trim();
+}
+
+/* Match pack PDF: the hub saves each pack it makes; the app fetches the latest one for the team and shares or downloads it */
+let packFile = null;
+async function sharePack(m) {
+  const made = 'Made ' + new Date(packFile.at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + '. ';
+  const url = URL.createObjectURL(packFile.file), dl = ` <a href="${url}" download="${window.FCB.esc(packFile.file.name)}">Download instead</a>`;
+  if (navigator.canShare && navigator.canShare({ files: [packFile.file] })) {
+    try { await navigator.share({ files: [packFile.file], title: packFile.file.name }); m.innerHTML = made + 'Shared.' + dl; return true; }
+    catch (e) { if (e.name === 'NotAllowedError') { m.innerHTML = made + 'Tap the button again to share it.' + dl; return false; } m.innerHTML = made + 'Not shared.' + dl; return true; }
+  }
+  const a = document.createElement('a'); a.href = url; a.download = packFile.file.name; document.body.appendChild(a); a.click(); a.remove();
+  m.innerHTML = made + 'Downloaded.' + dl; return true;
+}
+async function packTap(pp) {
+  const F = window.FCB, m = document.getElementById('ppmsg'), t = pp.dataset.t;
+  if (packFile && packFile.t === t) { await sharePack(m); return; }
+  pp.disabled = true; m.textContent = 'Getting the match pack…';
+  try {
+    const j = await (await fetch(F.API + '?api=apppack&t=' + t + '&s=' + encodeURIComponent(F.store.get('s') || ''))).json();
+    if (!j.ok) { m.innerHTML = j.none ? `No match pack yet. Make it once in the full hub (Football, ${t}, Match pack PDF), then tap here again. <a href="${F.API}?k=${encodeURIComponent(F.store.get('s') || '')}&page=football&view=${t}" target="_blank" rel="noopener">Open the full hub</a>` : 'Could not get it: ' + F.esc(j.error || 'try again'); return; }
+    const bin = atob(j.b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    packFile = { t, at: j.at, file: new File([u], j.name, { type: 'application/pdf' }) };
+    pp.textContent = 'Share the match pack';
+    await sharePack(m);
+  } catch (e) { m.textContent = 'Could not get it. Check your connection and try again.'; }
+  finally { pp.disabled = false; }
 }
 
 /* Week ahead */
@@ -118,6 +145,7 @@ function wire(r) {
   document.querySelectorAll('[data-kit]').forEach(b => b.addEventListener('click', async () => { b.textContent = '…'; try { await act('setKitChoice', [{ auto: null, normal: false, swap: true }[b.dataset.kit]]); } catch (e) { toast(e.message); } render(); }));
   document.querySelectorAll('[data-pk]').forEach(b => b.addEventListener('click', () => { const n = b.dataset.pk; pick.has(n) ? pick.delete(n) : pick.add(n); render(); }));
   const ps = $('#psave'); if (ps) ps.addEventListener('click', async () => { const m = $('#pmsg2'); m.textContent = 'Saving…'; try { const { D, POS } = F(); const P = ((D.snap.teams || {})[t] || {}).players || []; const names = POS.flatMap(p => P.filter(x => x[1] === p && pick.has(x[0])).map(x => x[0])); await act('savePick', [t, names]); pick = null; toast('Squad saved'); render(); } catch (e) { m.textContent = 'Not saved: ' + e.message; } });
+  const pp = $('#ppack'); if (pp) pp.addEventListener('click', () => packTap(pp));
   const pw = $('#pcopy'); if (pw) pw.addEventListener('click', async () => { const txt = waMsg(t); try { await navigator.clipboard.writeText(txt); toast('Copied. Paste it into the WhatsApp group.'); } catch (e) { $('#pmsg2').textContent = txt; } });
   document.querySelectorAll('[data-tr]').forEach(b => b.addEventListener('click', () => { trSel = trSel === b.dataset.tr ? null : b.dataset.tr; render(); }));
   const tm = $('#trmove'); if (tm) tm.addEventListener('click', () => { if (trMoved[trSel]) delete trMoved[trSel]; else trMoved[trSel] = 1; trSel = null; render(); });
