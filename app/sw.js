@@ -1,6 +1,6 @@
 // FC Britanico hub app: keeps the app's own files on the phone so it opens instantly.
 // Data is not cached here (the app keeps its last copy itself).
-const V = 'fcb-app-v8';
+const V = 'fcb-app-v9';
 const FILES = ['./', './index.html', './app.js', './football.js', './admin.js', './money.js', './more.js', './crest.webp', './manifest.webmanifest', './icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
