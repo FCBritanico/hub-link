@@ -41,7 +41,7 @@ function squad(t) {
     <div class="big" style="font-size:34px">${n} <small>of ${want} picked</small></div>
     ${POS.map(ps => { const k = P.filter(x => x[1] === ps && pick.has(x[0])).length; return k ? `<span class="p" style="--c:var(--in)">${k} ${(k === 1 ? ps : POSN[ps]).toLowerCase()}</span> ` : ''; }).join('')}</div>
   ${byPos.map(([ps, L]) => `<div class="card"><h3>${POSN[ps]}</h3><div class="ppl">${L.sort((x, y) => 'APNU'.indexOf(x[2]) - 'APNU'.indexOf(y[2])).map(x => `<button class="pk${pick.has(x[0]) ? ' on' : ''} ${x[2]}" data-pk="${esc(x[0])}" style="--c:${COL[x[2]]}">${esc(x[0])}</button>`).join('')}</div></div>`).join('')}
-  <button class="btn" id="psave">Save the squad</button><a class="btn" id="pwa" href="https://wa.me/?text=${encodeURIComponent(waMsg(t))}" target="_blank" rel="noopener">Send to the WhatsApp group</a><p class="note">Opens WhatsApp with the message ready. Pick the team group and press send. <button class="linkb" id="pcopy">Copy it instead</button></p><p class="note" id="pmsg2"></p><a class="btn ghost" href="${window.FCB.API}?k=${encodeURIComponent(window.FCB.store.get('s') || '')}&page=football&view=${t}" target="_blank" rel="noopener">Match pack PDF</a><p class="note">Opens this team in the full hub. Tap "Match pack PDF" there and it opens, ready to download or share to the group.</p>
+  <button class="btn" id="psave">Save the squad</button><a class="btn" id="pwa" href="https://wa.me/?text=${encodeURIComponent(waMsg(t))}" target="_blank" rel="noopener">Send to the WhatsApp group</a><p class="note">Opens WhatsApp with the message ready. Pick the team group and press send. <button class="linkb" id="pcopy">Copy it instead</button></p><p class="note" id="pmsg2"></p><a class="btn ghost" href="${window.FCB.API}?k=${encodeURIComponent(window.FCB.store.get('s') || '')}&page=football&view=${t}" target="_blank" rel="noopener">Match pack PDF</a><p class="note">WhatsApp links can't carry a file, so send the PDF straight after the squad message: tap here, tap "Match pack PDF" in the full hub, then share it to the group.</p>
   ${t === '1s' && us ? `<div class="card"><h3>Us this season</h3><dl class="meta"><dt>League</dt><dd>${esc(us.pos)}, ${esc(us.pts)} pts (${esc(us.record)})</dd><dt>Goals</dt><dd>${esc(us.gf)} for, ${esc(us.ga)} against</dd><dt>Clean sheets</dt><dd>${esc(us.cs)}</dd></dl>
     ${(us.results || []).slice(-5).reverse().map(x => `<div class="ln"><span>${esc(x[1])} ${esc(x[2])}<small>${esc(x[0])}${x[5] ? ' · ' + esc(x[5]) : ''}</small></span><b>${esc(x[3])}</b></div>`).join('')}<p class="note">${esc(us.asOf || '')}</p></div>` : ''}`;
 }
@@ -52,7 +52,6 @@ function waMsg(t) {
   const lines = [`FC Britanico ${t} squad v ${opp}`, `${T.when || ''}${away && T.venue ? ', ' + T.venue : ''}`, meet ? `Meet ${meet}, an hour before kick-off.` : '', away && T.map ? T.map : '', ''];
   POS.forEach(ps => { const L = P.filter(x => x[1] === ps && pick.has(x[0])).map(x => x[0]); if (L.length) lines.push(POSN[ps] + ': ' + L.join(', ')); });
   lines.push('', `If you can't make it, tell ${TELL[t]} as soon as possible.`);
-  if (t === '1s') lines.push('Match pack below.');
   return lines.filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n').trim();
 }
 
