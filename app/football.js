@@ -55,33 +55,65 @@ function waMsg(t) {
   return lines.filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n').trim();
 }
 
-/* Match pack PDF: the hub saves each pack it makes; the app fetches the latest one for the team and shares or downloads it */
+/* Match pack PDF. The hub's own pack builder runs out of sight inside the app (a hidden frame of the hub's Football page,
+   view "<team>.pack"), saves the PDF to the club Drive and tells the app when it's done; the app then fetches it and shares it. */
 let packFile = null;
-// After making a new pack in the hub, the next tap fetches it again
-document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-fresh]')) { packFile = null; const b = document.getElementById('ppack'); if (b) b.textContent = 'Match pack PDF'; } });
-async function sharePack(m) {
-  const made = 'Made ' + new Date(packFile.at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + '. ';
-  const F = window.FCB, url = URL.createObjectURL(packFile.file), dl = ` <a href="${url}" download="${F.esc(packFile.file.name)}">Download instead</a> · <a href="${F.API}?k=${encodeURIComponent(F.store.get('s') || '')}&page=football&view=${packFile.t}.pack" target="_blank" rel="noopener" data-fresh="1">Make a fresh one</a>`;
+const packEl = () => [document.getElementById('ppack'), document.getElementById('ppmsg')];
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-make]'); if (a) { e.preventDefault(); makePack(a.dataset.make); } });
+const madeOn = at => new Date(at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const freshLink = t => ` <button class="linkb" data-make="${t}">Make a fresh one</button>`;
+async function getPack(t) {
+  const F = window.FCB, j = await (await fetch(F.API + '?api=apppack&t=' + t + '&s=' + encodeURIComponent(F.store.get('s') || ''))).json();
+  if (!j.ok) return j;
+  const bin = atob(j.b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  packFile = { t, at: j.at, file: new File([u], j.name, { type: 'application/pdf' }) };
+  return j;
+}
+async function sharePack() {
+  const [pp, m] = packEl(), made = 'Made ' + madeOn(packFile.at) + '. ', url = URL.createObjectURL(packFile.file);
+  const dl = ` <a href="${url}" download="${window.FCB.esc(packFile.file.name)}">Download instead</a> ·` + freshLink(packFile.t);
   if (navigator.canShare && navigator.canShare({ files: [packFile.file] })) {
-    try { await navigator.share({ files: [packFile.file], title: packFile.file.name }); m.innerHTML = made + 'Shared.' + dl; return true; }
-    catch (e) { if (e.name === 'NotAllowedError') { m.innerHTML = made + 'Tap the button again to share it.' + dl; return false; } m.innerHTML = made + 'Not shared.' + dl; return true; }
+    try { await navigator.share({ files: [packFile.file], title: packFile.file.name }); if (m) m.innerHTML = made + 'Shared.' + dl; }
+    catch (e) { if (m) m.innerHTML = made + (e.name === 'NotAllowedError' ? 'Tap the button again to share it.' : 'Not shared.') + dl; }
+    return;
   }
   const a = document.createElement('a'); a.href = url; a.download = packFile.file.name; document.body.appendChild(a); a.click(); a.remove();
-  m.innerHTML = made + 'Downloaded.' + dl; return true;
+  if (m) m.innerHTML = made + 'Downloaded.' + dl;
+}
+function makePack(t) {
+  const F = window.FCB; let [pp, m] = packEl();
+  packFile = null;
+  if (pp) { pp.disabled = true; pp.textContent = 'Making the match pack…'; }
+  if (m) m.textContent = 'Making it now with the latest squad. Keep the app open, about 30 seconds.';
+  const old = document.getElementById('packframe'); if (old) old.remove();
+  const f = document.createElement('iframe'); f.id = 'packframe'; f.setAttribute('aria-hidden', 'true');
+  f.src = F.API + '?k=' + encodeURIComponent(F.store.get('s') || '') + '&page=football&view=' + t + '.pack';
+  f.style.cssText = 'position:fixed;left:-3000px;top:0;width:420px;height:900px;border:0;opacity:0;pointer-events:none';
+  document.body.appendChild(f);
+  let done = false, timer;
+  const finish = async (ok, msg) => {
+    if (done) return; done = true; clearTimeout(timer); window.removeEventListener('message', on); setTimeout(() => f.remove(), 1000);
+    [pp, m] = packEl();
+    let j = null; if (ok) { try { j = await getPack(t); } catch (e) {} }
+    [pp, m] = packEl();
+    if (pp) { pp.disabled = false; pp.textContent = j && j.ok ? 'Share the match pack' : 'Match pack PDF'; }
+    if (m) m.innerHTML = j && j.ok ? 'Ready. Tap the button to share it in the WhatsApp group.' : 'Could not make it' + (msg ? ': ' + F.esc(msg) : '') + '.' + freshLink(t).replace('Make a fresh one', 'Try again');
+  };
+  const on = e => { const d = e.data || {}; if (d.fcbPack === 'done') finish(true); else if (d.fcbPack === 'fail') finish(false, d.msg); };
+  window.addEventListener('message', on);
+  timer = setTimeout(() => finish(true), 90000);
 }
 async function packTap(pp) {
-  const F = window.FCB, m = document.getElementById('ppmsg'), t = pp.dataset.t;
-  if (packFile && packFile.t === t) { await sharePack(m); return; }
+  const t = pp.dataset.t, m = document.getElementById('ppmsg');
+  if (packFile && packFile.t === t) return sharePack();
   pp.disabled = true; m.textContent = 'Getting the match pack…';
   try {
-    const j = await (await fetch(F.API + '?api=apppack&t=' + t + '&s=' + encodeURIComponent(F.store.get('s') || ''))).json();
-    if (!j.ok) { m.innerHTML = j.none ? `No match pack yet. <a href="${F.API}?k=${encodeURIComponent(F.store.get('s') || '')}&page=football&view=${t}.pack" target="_blank" rel="noopener" data-fresh="1">Make it now</a>: the hub opens and makes it on this phone (about 20 seconds). Then come back here and tap Match pack PDF again.` : 'Could not get it: ' + F.esc(j.error || 'try again'); return; }
-    const bin = atob(j.b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-    packFile = { t, at: j.at, file: new File([u], j.name, { type: 'application/pdf' }) };
-    pp.textContent = 'Share the match pack';
-    await sharePack(m);
+    const j = await getPack(t);
+    if (j.ok) { pp.textContent = 'Share the match pack'; await sharePack(); }
+    else if (j.none) makePack(t);
+    else m.textContent = 'Could not get it: ' + window.FCB.esc(j.error || (j.signin ? 'sign in again' : 'try again'));
   } catch (e) { m.textContent = 'Could not get it. Check your connection and try again.'; }
-  finally { pp.disabled = false; }
+  finally { if (!document.getElementById('packframe')) pp.disabled = false; }
 }
 
 /* Week ahead */
