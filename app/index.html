@@ -142,7 +142,23 @@ h2.sec{font:700 16px var(--h);margin:16px 0 0}h2.sec+.hero{margin-top:8px}.hero+
 .halves{grid-template-columns:1fr;gap:4px}.half+.half{border-top:1px solid var(--line);padding-top:6px}.half .pk{font-size:14px;padding:7px 11px;min-height:36px}
 :root{--navy:light-dark(#14234B,#3D63DD);--soft:light-dark(#EEF0F6,#222E66);--mut:light-dark(#5B6480,#B3BDDF);--line:light-dark(#E3E6EE,#2C3A78)}
 @media(prefers-color-scheme:dark){.seg button.on,.seg a.on{background:#E8ECF6;color:#14234B}}
+/* Training pitch view (25 Dec) */
+.pitch{position:relative;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;margin:10px 0;border:2px solid rgba(255,255,255,.85);background:repeating-linear-gradient(0deg,#2E8B47 0 36px,#349A50 36px 72px)}
+.ph{position:relative;flex:1;padding:12px 12px 10px;min-height:150px}
+.ph1s{border-bottom:2px solid rgba(255,255,255,.85)}
+.ph:before{content:"";position:absolute;left:50%;width:44%;height:26px;transform:translateX(-50%);border:2px solid rgba(255,255,255,.6);pointer-events:none}
+.ph1s:before{top:-2px;border-top:0}.ph2s:before{bottom:-2px;border-bottom:0}
+.pc{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border:2px solid rgba(255,255,255,.6);border-radius:50%;pointer-events:none}
+.ph h4{position:relative;margin:22px 0 8px;font:700 15px var(--h);color:#fff}.ph2s h4{margin-top:0}.ph h4 small{font-weight:500;color:#DDF3E4}
+.ph .ppl{position:relative;display:flex;flex-wrap:wrap;gap:6px}
+.ph .pk{font-size:13px;padding:6px 10px;min-height:34px;background:#fff;color:#14234B}.ph .pk:before{background:#14234B}
+.ph .pk.mv{background:#F5C518;color:#14234B}.ph .pk.sel{outline:3px solid #F5C518;outline-offset:1px}
+.ph .pn{position:relative;margin:8px 0 0;font-size:12px;color:#E6F4EA}.ph2s .pn:last-child{margin-bottom:22px}
+@media(min-width:720px){.pitch{flex-direction:row}.ph{min-height:220px;padding:14px 16px}.ph1s{border-bottom:0;border-right:2px solid rgba(255,255,255,.85)}
+.ph:before{left:auto;top:50%;width:30px;height:46%;transform:translateY(-50%)}.ph1s:before{left:-2px;border-left:0;border-top:2px solid rgba(255,255,255,.6)}.ph2s:before{right:-2px;border-right:0;border-bottom:2px solid rgba(255,255,255,.6)}
+.ph h4{margin:0 0 8px 34px}.ph2s h4{margin:0 34px 8px 0;text-align:right}.ph1s .ppl,.ph1s .pn{margin-left:34px}.ph2s .ppl{margin-right:34px;justify-content:flex-end}.ph2s .pn{margin-right:34px;text-align:right}.ph2s .pn:last-child{margin-bottom:0}}
 /* Laptop layout (25 Dec): navy side menu, cards side by side, extra detail. Phones are unchanged. */
+.tab:empty{display:none}body:has(.tab:empty){padding-left:0!important}
 .tab a.wide,.lapo{display:none}
 @media(min-width:1024px){
 body{padding:0 0 0 248px}

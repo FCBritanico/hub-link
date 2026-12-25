@@ -134,12 +134,14 @@ function training(t) {
   const base = { '1s': ((tr.tue || {})['1s'] || []).slice(), '2s': ((tr.tue || {})['2s'] || []).slice() };
   const half = { '1s': base['1s'].filter(n => !trMoved[n]).concat(base['2s'].filter(n => trMoved[n])), '2s': base['2s'].filter(n => !trMoved[n]).concat(base['1s'].filter(n => trMoved[n])) };
   const un = tr.unanswered || {}, no = (tr.no || {}).tue || {}, TARGET = 14;
-  const col = k => `<div class="half"><h4>${k} half <small>${half[k].length} of ${TARGET}</small></h4><div class="ppl">${half[k].map(n => `<button class="pk on${trSel === n ? ' sel' : ''}${trMoved[n] ? ' mv' : ''}" data-tr="${esc(n)}">${esc(n)}</button>`).join('') || '<p class="note">Nobody yet.</p>'}</div><p class="note">${un[k] != null ? un[k] + ' not answered' : ''}${no[k] != null ? ', ' + no[k] + ' can\u2019t' : ''}</p></div>`;
+  const short = n => { const w = String(n).trim().split(/\s+/); return w.length > 1 ? w[0] + ' ' + w[w.length - 1][0] : n; };
+  // Green pitch view (Neil, 25 Dec): 1s and 2s on one pitch, half each, like the full hub.
+  const col = k => `<div class="ph ph${k}"><h4>${k} <small>${half[k].length > TARGET ? half[k].length + ', ' + (half[k].length - TARGET) + ' over ' + TARGET : half[k].length + ' of ' + TARGET}</small></h4><div class="ppl">${half[k].map(n => `<button class="pk on${trSel === n ? ' sel' : ''}${trMoved[n] ? ' mv' : ''}" data-tr="${esc(n)}" title="${esc(n)}">${esc(short(n))}</button>`).join('') || '<p class="pn">Nobody yet</p>'}</div><p class="pn">${un[k] != null ? un[k] + ' not answered' : ''}${no[k] != null ? ', ' + no[k] + ' can\u2019t' : ''}</p></div>`;
   const thu = (tr.thu || {})['1s'] || [];
   const rate = x => { const m = String(at[x] || '').match(/(\d+)\/(\d+)/); return m ? +m[1] / +m[2] : -1; };
   const att = k => ((T[k] || {}).players || []).map(x => x[0]).filter(n => at[n] != null).sort((a, b) => rate(b) - rate(a));
   return `<div class="card"><h3>${day(1)}${past(1) ? ' <small class="note">(done)</small>' : ''}</h3><p class="note">19:00 · 1s and 2s share one pitch, half each. Aim: ${TARGET} a half.</p>
-    <div class="halves">${col('1s')}${col('2s')}</div>
+    <div class="pitch">${col('1s')}<i class="pc"></i>${col('2s')}</div>
     ${trSel ? `<button class="btn" id="trmove">Move ${esc(trSel)} to the other half</button>` : '<p class="note">Tap a name, then move it to the other half.</p>'}${Object.keys(trMoved).length ? '<button class="btn ghost" id="trundo">Undo moves</button>' : ''}
     <p class="note">Moves are just for planning on this phone. They don\u2019t change Spond.</p></div>
   <div class="card"><h3>${day(3)}${past(3) ? ' <small class="note">(done)</small>' : ''}</h3><p class="note">1s training. The 2s play their 7-a-side game instead.</p><div class="big" style="font-size:34px">${thu.length} <small>coming</small></div><div class="ppl">${thu.map(n => `<span class="p" style="--c:var(--in)">${esc(n)}</span>`).join('')}</div><p class="note">${(tr.unansweredThu || {})['1s'] != null ? tr.unansweredThu['1s'] + ' not answered' : ''}${((tr.no || {}).thu || {})['1s'] != null ? ', ' + tr.no.thu['1s'] + ' can\u2019t' : ''}</p></div>

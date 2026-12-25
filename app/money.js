@@ -43,21 +43,24 @@ function moves(X) {
 }
 
 /* Fees */
+// Row: [team, surname, first, signing paid, monthly rate, months, note, short]. Owed = unpaid months + registration
+// (1s €85, 2s €40, if no signing fee paid) + any shortfall: the same sum as the hub's Home "fees owed" figure.
+const regFee = r => r[0] === '1s' ? 85 : 40;
 function feeRow(r, due) {
-  const m = r[5];
-  if (m === 'S') return { paidSeason: true, owed: 0, cells: [] };
+  const m = r[5], reg = r[3] ? 0 : regFee(r), short = +r[7] || 0;
+  if (m === 'S') return { paidSeason: true, reg: 0, short: 0, owed: 0, cells: [] };
   const cells = MONTHS.slice(0, Math.max(due, 0)).map((k, i) => { const v = m[i]; return [k, v === 'N' ? 'n' : v == null || v === 0 ? 'u' : 'p']; });
-  const unpaid = cells.filter(c => c[1] === 'u').length;
-  return { owed: unpaid * (r[4] || 40), unpaid, cells };
+  const unpaid = cells.filter(c => c[1] === 'u').length, monthly = unpaid * (r[4] || 40);
+  return { owed: monthly + reg + short, monthly, reg, short, unpaid, cells };
 }
 function fees(X) {
   const { esc, eur } = F(), M = X.money, due = M.dueNow || 0, R = (M.fees || []).filter(r => feeTeam === 'all' || r[0] === feeTeam);
   const rows = R.map(r => Object.assign({ r }, feeRow(r, due))).sort((a, b) => b.owed - a.owed || String(a.r[1]).localeCompare(b.r[1]));
   const owing = rows.filter(x => x.owed > 0), clear = rows.filter(x => !x.owed);
   const teams = [...new Set((M.fees || []).map(r => r[0]))];
-  const card = x => `<div class="li"><b>${esc((x.r[2] ? x.r[2] + ' ' : '') + x.r[1])}${x.owed ? ' · ' + eur(x.owed) : ''}</b><small>${x.paidSeason ? 'Paid the season up front' : x.cells.map(c => `<span class="fm ${c[1]}">${c[0]}</span>`).join('')}${x.r[6] ? '<br>' + esc(x.r[6]) : ''}</small></div>`;
-  return `<div class="card"><div class="big" style="font-size:34px">${eur(owing.reduce((a, x) => a + x.owed, 0))} <small>of monthly fees owed</small></div>
-    <p class="note">${owing.length} players, counting fees due up to ${MONTHS[due - 1] || 'now'}. Registration isn't included here. Card payments tick themselves off every hour, bank transfers when the statement is uploaded.</p>
+  const card = x => `<div class="li"><b>${esc((x.r[2] ? x.r[2] + ' ' : '') + x.r[1])}${x.owed ? ' · ' + eur(x.owed) : ''}</b><small>${x.paidSeason ? 'Paid the season up front' : (x.reg ? `<span class="fm u">Reg</span>` : `<span class="fm p">Reg</span>`) + x.cells.map(c => `<span class="fm ${c[1]}">${c[0]}</span>`).join('')}${x.short ? ` <span class="fm u">${eur(x.short)} short</span>` : ''}${x.r[6] ? '<br>' + esc(x.r[6]) : ''}</small></div>`;
+  return `<div class="card"><div class="big" style="font-size:34px">${eur(owing.reduce((a, x) => a + x.owed, 0))} <small>owed</small></div>
+    <p class="note">${owing.length} players. Registration ${eur(rows.reduce((a, x) => a + (x.reg || 0), 0))}, monthly fees up to ${MONTHS[due - 1] || 'now'} ${eur(rows.reduce((a, x) => a + (x.monthly || 0), 0))}${rows.some(x => x.short) ? ', short payments ' + eur(rows.reduce((a, x) => a + (x.short || 0), 0)) : ''}. Card payments tick themselves off every hour, bank transfers when the statement is uploaded.</p>
     <div class="chips">${['all'].concat(teams).map(t => `<button class="chipb${feeTeam === t ? ' on' : ''}" data-ft="${esc(t)}">${t === 'all' ? 'Everyone' : esc(t)}</button>`).join('')}</div></div>
   ${owing.length ? `<div class="card att phn"><h3><i class="dot"></i>Still to pay</h3>${owing.map(card).join('')}</div>` : ''}
   <div class="card phn"><h3>Up to date <small class="note">${clear.length}</small></h3>${clear.map(card).join('')}</div>
@@ -71,8 +74,8 @@ function feeTable(rows, due) {
     if (v === 'N') return '<td class="fc fna">n/a</td>';
     if (v == null || v === 0) return i < due ? '<td class="fc fdu">Due</td>' : '<td class="fc"></td>';
     return `<td class="fc fok">${eur(v)}</td>`; };
-  return `<div class="card lapo fees"><h3>Every player <small class="note">${rows.length}, notes on hover</small></h3><div class="tw"><table class="ft"><thead><tr><th>Player</th><th>Team</th>${MONTHS.map(m => `<th>${m}</th>`).join('')}<th>Owed</th></tr></thead><tbody>
-  ${rows.map(x => { const r = x.r; return `<tr${r[6] ? ` title="${esc(r[6])}"` : ''}><td>${esc((r[2] ? r[2] + ' ' : '') + r[1])}${r[6] ? ' <i class="nt">i</i>' : ''}</td><td>${esc(r[0])}</td>${MONTHS.map((_, i) => r[5] === 'S' ? (i ? '' : `<td class="fc fss" colspan="${MONTHS.length}">Paid the season up front</td>`) : cell(r, i)).join('')}<td class="ow">${x.owed ? eur(x.owed) : ''}</td></tr>`; }).join('')}
+  return `<div class="card lapo fees"><h3>Every player <small class="note">${rows.length}, notes on hover</small></h3><div class="tw"><table class="ft"><thead><tr><th>Player</th><th>Team</th><th>Reg</th>${MONTHS.map(m => `<th>${m}</th>`).join('')}<th>Owed</th></tr></thead><tbody>
+  ${rows.map(x => { const r = x.r; return `<tr${r[6] ? ` title="${esc(r[6])}"` : ''}><td>${esc((r[2] ? r[2] + ' ' : '') + r[1])}${r[6] ? ' <i class="nt">i</i>' : ''}</td><td>${esc(r[0])}</td>${r[5] === 'S' || !x.reg ? `<td class="fc fok">${r[3] ? eur(r[3]) : 'Paid'}</td>` : `<td class="fc fdu">${eur(x.reg)}</td>`}${MONTHS.map((_, i) => r[5] === 'S' ? (i ? '' : `<td class="fc fss" colspan="${MONTHS.length}">Paid the season up front</td>`) : cell(r, i)).join('')}<td class="ow"${x.short ? ` title="Includes ${eur(x.short)} short paid"` : ''}>${x.owed ? eur(x.owed) : ''}</td></tr>`; }).join('')}
   </tbody></table></div></div>`;
 }
 
