@@ -141,7 +141,7 @@ function training(t) {
   const rate = x => { const m = String(at[x] || '').match(/(\d+)\/(\d+)/); return m ? +m[1] / +m[2] : -1; };
   const att = k => ((T[k] || {}).players || []).map(x => x[0]).filter(n => at[n] != null).sort((a, b) => rate(b) - rate(a));
   return `<div class="card"><h3>${day(1)}${past(1) ? ' <small class="note">(done)</small>' : ''}</h3><p class="note">19:00 · 1s and 2s share one pitch, half each. Aim: ${TARGET} a half.</p>
-    <div class="pitch">${col('1s')}<i class="pc"></i>${col('2s')}</div>
+    <div class="pitch${Math.max(half['1s'].length, half['2s'].length) > 20 ? ' dn xd' : Math.max(half['1s'].length, half['2s'].length) > 14 ? ' dn' : ''}">${col('1s')}<i class="pc"></i>${col('2s')}</div>
     ${trSel ? `<button class="btn" id="trmove">Move ${esc(trSel)} to the other half</button>` : '<p class="note">Tap a name, then move it to the other half.</p>'}${Object.keys(trMoved).length ? '<button class="btn ghost" id="trundo">Undo moves</button>' : ''}
     <p class="note">Moves are just for planning on this phone. They don\u2019t change Spond.</p></div>
   <div class="card"><h3>${day(3)}${past(3) ? ' <small class="note">(done)</small>' : ''}</h3><p class="note">1s training. The 2s play their 7-a-side game instead.</p><div class="big" style="font-size:34px">${thu.length} <small>coming</small></div><div class="ppl">${thu.map(n => `<span class="p" style="--c:var(--in)">${esc(n)}</span>`).join('')}</div><p class="note">${(tr.unansweredThu || {})['1s'] != null ? tr.unansweredThu['1s'] + ' not answered' : ''}${((tr.no || {}).thu || {})['1s'] != null ? ', ' + tr.no.thu['1s'] + ' can\u2019t' : ''}</p></div>

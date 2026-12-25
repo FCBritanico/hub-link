@@ -157,6 +157,10 @@ h2.sec{font:700 16px var(--h);margin:16px 0 0}h2.sec+.hero{margin-top:8px}.hero+
 @media(min-width:720px){.pitch{flex-direction:row}.ph{min-height:220px;padding:14px 16px}.ph1s{border-bottom:0;border-right:2px solid rgba(255,255,255,.85)}
 .ph:before{left:auto;top:50%;width:30px;height:46%;transform:translateY(-50%)}.ph1s:before{left:-2px;border-left:0;border-top:2px solid rgba(255,255,255,.6)}.ph2s:before{right:-2px;border-right:0;border-bottom:2px solid rgba(255,255,255,.6)}
 .ph h4{margin:0 0 8px 34px}.ph2s h4{margin:0 34px 8px 0;text-align:right}.ph1s .ppl,.ph1s .pn{margin-left:34px}.ph2s .ppl{margin-right:34px;justify-content:flex-end}.ph2s .pn{margin-right:34px;text-align:right}.ph2s .pn:last-child{margin-bottom:0}}
+/* Busy Tuesdays: smaller name chips so up to 24 a side fits one phone screen */
+.pitch.dn .ph{padding:8px 10px;min-height:0}.pitch.dn .ph h4{margin:16px 0 6px}.pitch.dn .ph2s h4{margin-top:0}.pitch.dn .ppl{gap:4px}.pitch.dn .pk{font-size:12px;padding:3px 8px;min-height:26px;gap:0}.pitch.dn .pk:before{display:none}.pitch.dn .pn{margin-top:5px;font-size:11px}.pitch.dn .ph2s .pn:last-child{margin-bottom:16px}
+.pitch.xd .pk{font-size:11px;padding:2px 6px;min-height:23px}.pitch.xd .ppl{gap:3px}
+@media(min-width:720px){.pitch.dn .ph h4{margin:0 0 6px 34px}.pitch.dn .ph2s h4{margin:0 34px 6px 0}.pitch.dn .ph2s .pn:last-child{margin-bottom:0}}
 /* Laptop layout (25 Dec): navy side menu, cards side by side, extra detail. Phones are unchanged. */
 .tab:empty{display:none}body:has(.tab:empty){padding-left:0!important}
 .tab a.wide,.lapo{display:none}
