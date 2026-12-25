@@ -123,10 +123,10 @@ function home() {
   const spon = (X.sponsors || []).filter(x => x.stage === 'Signed').reduce((a, x) => a + (+x.deal || 0), 0);
   const tiles = [
     ['Football', att ? `<i class="dot"></i>${att} to look at` : 'All in order', '#football'],
-    ['Tasks', myTasks.length ? (late ? '<i class="dot"></i>' : '') + myTasks.length + ' open for you' : 'Nothing for you', '#tasks'],
     ['Money', fe.owed != null ? eur(fe.owed) + ' in fees owed' : 'Fees and payments', '#money'],
     ['Admin', adm ? `<i class="dot"></i>${adm} player${adm > 1 ? 's' : ''} to sort` : 'Players and Federation', '#admin'],
     ['Engagement', spon ? eur(spon) + ' sponsorship signed' : 'Sponsorship, media, socials', '#engage'],
+    ['Tasks', myTasks.length ? (late ? '<i class="dot"></i>' : '') + myTasks.length + ' open for you' : 'Nothing for you', '#tasks'],
     ['Calendar', nextEv ? esc(nextEv.title) + ', ' + dShort(nextEv.date) : 'Games and events', '#calendar']];
   const wk = F.week || [];
   // Trial (Neil, 18 Dec): every team with a game this week gets a card. Example cards fill empty teams for Neil only until he has seen it.
