@@ -11,7 +11,7 @@ const store = {
 };
 let D = store.get('data'), loading = false;
 const ic = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
-const ICON = { check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', cal: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>', home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>', ball: '<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/>', grid: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>' };
+const ICON = { check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', cal: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>', home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>', ball: '<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/>', coin: '<circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.2a3 3 0 1 0 0 5.6M8 11h5M8 13h5"/>', card: '<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6 15.5c.8-1.4 5.2-1.4 6 0M14.5 10h3M14.5 13h3"/>', mega: '<path d="M4 10v4h3l7 4V6l-7 4H4z"/><path d="M17.5 9.5a3.5 3.5 0 0 1 0 5"/>', grid: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>' };
 const COL = { A: 'var(--in)', P: 'var(--wait)', U: 'var(--out)', N: 'var(--out)' };
 const POS = ['Keeper', 'Defender', 'Midfielder', 'Forward'];
 const POSN = { Keeper: 'Keepers', Defender: 'Defenders', Midfielder: 'Midfielders', Forward: 'Forwards' };
@@ -76,8 +76,9 @@ function signin(step, email) {
 /* ---------- routes ---------- */
 function route() { const h = location.hash.slice(1).split('-'); return { v: h[0] || 'home', t: h[1] || '1s', s: h[2] || '' }; }
 function tabs(v) {
-  $('#tab').innerHTML = [['home', 'Home', 'home'], ['football', 'Football', 'ball'], ['tasks', 'Tasks', 'check'], ['calendar', 'Calendar', 'cal'], ['hub', 'Full hub', 'grid']].map(([k, n, i]) =>
-    `<a href="${k === 'hub' ? HUB : '#' + k}" class="${k === v || (k === 'home' && /money|admin|engage/.test(v)) ? 'on' : ''}" ${k === 'hub' ? 'target="_blank" rel="noopener"' : ''}>${ic(ICON[i])}${n}</a>`).join('');
+  // Money, Admin and Engagement only show in the laptop side menu (.wide); on a phone they open from the Home tiles.
+  $('#tab').innerHTML = [['home', 'Home', 'home'], ['football', 'Football', 'ball'], ['money', 'Money', 'coin', 1], ['admin', 'Admin', 'card', 1], ['engage', 'Engagement', 'mega', 1], ['tasks', 'Tasks', 'check'], ['calendar', 'Calendar', 'cal'], ['hub', 'Full hub', 'grid']].map(([k, n, i, w]) =>
+    `<a href="${k === 'hub' ? HUB : '#' + k}" class="${[k === v || (k === 'home' && /money|admin|engage/.test(v)) ? 'on' : '', k === 'home' && /money|admin|engage/.test(v) ? 'hm' : '', w ? 'wide' : ''].join(' ').trim()}" ${k === 'hub' ? 'target="_blank" rel="noopener"' : ''}>${ic(ICON[i])}${n}</a>`).join('');
 }
 function render() {
   stamp();
@@ -135,9 +136,45 @@ function home() {
   <p class="sub">${att ? att + ' thing' + (att > 1 ? 's' : '') + ' to look at this week.' : 'Nothing needs you right now.'}</p>
   ${games.length ? `<h2 class="sec">This week's games</h2>${games.map(x => `<a class="hero${x.ex ? ' ex' : ''}" href="#football-${esc(x.view)}"><img src="crest.webp" alt="" width="40" height="40"><div class="t"><small>${esc(x.team)}${x.ex ? ' · example' : ''}</small><b>${esc(String(x.vs).replace(/\s*\((h|a)\)$/, ''))}</b><small>${/\(a\)$/.test(x.vs) ? 'Away' : 'Home'} · ${esc(x.kit ? x.kit[0] : '')} kit</small></div><div class="ko">${kickoff(x.when)}</div></a>`).join('')}` : ''}
   <div class="tiles">${tiles.map(([n, s, h]) => `<a class="tile" href="${h}"><b>${n}</b><span>${s}</span></a>`).join('')}</div>
+  ${weekAhead()}
   ${pushCard()}
   ${installCard()}`;
 }
+
+/* ---------- week ahead (laptop Home only, like the full hub's Week ahead) ---------- */
+let wkNext = false;
+const isoD = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+function weekAhead() {
+  const X = A() || {}, C = X.calendar || {}, S = D.snap || {}, tr = S.training || {};
+  const now = new Date(), mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7 + (wkNext ? 7 : 0), 12);
+  const today = todayIso(), days = [...Array(7)].map((_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); return d; });
+  const brk = iso => C.breakFrom && iso >= C.breakFrom && iso <= C.breakTo;
+  const ev = (C.events || []), on = iso => ev.filter(e => e.date === iso && !(e.kind === 'train' && brk(iso)));
+  const games = days.flatMap(d => on(isoD(d)).filter(e => e.kind === 'game'));
+  const trains = days.flatMap(d => on(isoD(d)).filter(e => e.kind === 'train'));
+  const allBrk = days.every(d => brk(isoD(d)));
+  const has = re => games.some(e => re.test(e.title));
+  // Heads-ups: only for what is actually on this week.
+  const heads = [];
+  if (allBrk) heads.push(['Christmas break', 'No games or training this week. The break runs to ' + dShort(C.breakTo) + '.']);
+  const T = S.teams || {};
+  ['1s', '2s'].forEach(t => { if (has(new RegExp('^' + t))) { const k = (T[t] || {}).kit; if (k) heads.push(['Kit', `${t} play in ${esc(k).toLowerCase()}${(T[t] || {}).theirKit ? ', they wear ' + esc(T[t].theirKit) : ''}.`]); } });
+  const inj = Object.entries(S.fitness || {}).filter(([, v]) => v && v !== 'Fit');
+  if ((games.length || trains.length) && inj.length) heads.push(['Fitness', inj.map(([n, v]) => esc(n) + ' (' + esc(v).toLowerCase() + ')').join(', ') + '.']);
+  if (trains.length && !wkNext) { const u = tr.unanswered || {}; const n = (u['1s'] || 0) + (u['2s'] || 0); if (n) heads.push(['Training', n + ' players haven\'t answered for Tuesday yet.']); }
+  // To-dos: the weekly squad routine, only when there are games.
+  const todo = [];
+  if (games.length || trains.length) todo.push([1, 'Chase availability for the week']);
+  if (has(/^7s/)) todo.push([2, 'Confirm the 7s squad']);
+  if (has(/^(1s|2s)/)) { todo.push([3, 'Pick the 1s and 2s squads']); todo.push([4, 'Send the squads and the match pack']); }
+  if (!days.slice(0).some(d => brk(isoD(new Date(d.getTime() + 7 * 864e5))))) todo.push([6, 'Send next week\'s plan']);
+  const DN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  return `<div class="card wka lapo"><div class="wkh"><h3>Week ahead</h3><div class="chips"><button class="chipb${wkNext ? '' : ' on'}" data-wk="0">This week</button><button class="chipb${wkNext ? ' on' : ''}" data-wk="1">Next week</button></div></div>
+  <div class="wkd">${days.map((d, i) => { const iso = isoD(d), l = on(iso); return `<div class="${iso === today ? 'td' : ''}${iso < today ? ' past' : ''}"><small>${DN[i]}</small><b>${d.getDate()}</b>${l.map(e => `<span class="${e.kind}">${esc(e.title)}${e.time ? ' ' + esc(e.time) : ''}</span>`).join('')}${brk(iso) && !l.length ? '<em>Break</em>' : ''}</div>`; }).join('')}</div>
+  <div class="wkf"><div><h4>Heads-ups</h4>${heads.length ? heads.map(h => `<p><b>${h[0]}</b> ${h[1]}</p>`).join('') : '<p class="note">Nothing to flag this week.</p>'}</div>
+  <div><h4>To do</h4>${todo.length ? todo.map(([d, t]) => `<p class="${!wkNext && isoD(days[d]) < today ? 'past' : ''}"><small>${DN[d]}</small> ${t}</p>`).join('') : '<p class="note">Nothing to do this week.</p>'}</div></div></div>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-wk]'); if (b) { wkNext = b.dataset.wk === '1'; render(); } });
 
 /* ---------- football ---------- */
 function football(t) {

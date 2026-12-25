@@ -59,8 +59,21 @@ function fees(X) {
   return `<div class="card"><div class="big" style="font-size:34px">${eur(owing.reduce((a, x) => a + x.owed, 0))} <small>of monthly fees owed</small></div>
     <p class="note">${owing.length} players, counting fees due up to ${MONTHS[due - 1] || 'now'}. Registration isn't included here. Card payments tick themselves off every hour, bank transfers when the statement is uploaded.</p>
     <div class="chips">${['all'].concat(teams).map(t => `<button class="chipb${feeTeam === t ? ' on' : ''}" data-ft="${esc(t)}">${t === 'all' ? 'Everyone' : esc(t)}</button>`).join('')}</div></div>
-  ${owing.length ? `<div class="card att"><h3><i class="dot"></i>Still to pay</h3>${owing.map(card).join('')}</div>` : ''}
-  <div class="card"><h3>Up to date <small class="note">${clear.length}</small></h3>${clear.map(card).join('')}</div>`;
+  ${owing.length ? `<div class="card att phn"><h3><i class="dot"></i>Still to pay</h3>${owing.map(card).join('')}</div>` : ''}
+  <div class="card phn"><h3>Up to date <small class="note">${clear.length}</small></h3>${clear.map(card).join('')}</div>
+  ${feeTable(rows, due)}`;
+}
+// Laptop only: the full fees table, every player and every month, like the full hub. Notes show on hover.
+function feeTable(rows, due) {
+  const { esc, eur } = F();
+  const cell = (r, i) => { const m = r[5], v = m === 'S' ? 'S' : (m || [])[i];
+    if (m === 'S') return '<td class="fc fss">Season</td>';
+    if (v === 'N') return '<td class="fc fna">n/a</td>';
+    if (v == null || v === 0) return i < due ? '<td class="fc fdu">Due</td>' : '<td class="fc"></td>';
+    return `<td class="fc fok">${eur(v)}</td>`; };
+  return `<div class="card lapo fees"><h3>Every player <small class="note">${rows.length}, notes on hover</small></h3><div class="tw"><table class="ft"><thead><tr><th>Player</th><th>Team</th>${MONTHS.map(m => `<th>${m}</th>`).join('')}<th>Owed</th></tr></thead><tbody>
+  ${rows.map(x => { const r = x.r; return `<tr${r[6] ? ` title="${esc(r[6])}"` : ''}><td>${esc((r[2] ? r[2] + ' ' : '') + r[1])}${r[6] ? ' <i class="nt">i</i>' : ''}</td><td>${esc(r[0])}</td>${MONTHS.map((_, i) => r[5] === 'S' ? (i ? '' : `<td class="fc fss" colspan="${MONTHS.length}">Paid the season up front</td>`) : cell(r, i)).join('')}<td class="ow">${x.owed ? eur(x.owed) : ''}</td></tr>`; }).join('')}
+  </tbody></table></div></div>`;
 }
 
 /* Cash plan */

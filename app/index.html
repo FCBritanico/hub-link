@@ -142,6 +142,47 @@ h2.sec{font:700 16px var(--h);margin:16px 0 0}h2.sec+.hero{margin-top:8px}.hero+
 .halves{grid-template-columns:1fr;gap:4px}.half+.half{border-top:1px solid var(--line);padding-top:6px}.half .pk{font-size:14px;padding:7px 11px;min-height:36px}
 :root{--navy:light-dark(#14234B,#3D63DD);--soft:light-dark(#EEF0F6,#222E66);--mut:light-dark(#5B6480,#B3BDDF);--line:light-dark(#E3E6EE,#2C3A78)}
 @media(prefers-color-scheme:dark){.seg button.on,.seg a.on{background:#E8ECF6;color:#14234B}}
+/* Laptop layout (25 Dec): navy side menu, cards side by side, extra detail. Phones are unchanged. */
+.tab a.wide,.lapo{display:none}
+@media(min-width:1024px){
+body{padding:0 0 0 248px}
+.tab{top:0;bottom:0;right:auto;width:248px;display:flex;flex-direction:column;gap:4px;padding:84px 16px 24px;background:#14234B;border:0;backdrop-filter:none}
+@media(prefers-color-scheme:dark){.tab{background:#0B1230;border-right:1px solid var(--line)}}
+.tab:before{content:"Club hub";position:absolute;top:30px;left:30px;font:700 18px var(--h);color:#fff}
+.tab a,.tab a.wide{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;padding:10px 14px;border-radius:12px;color:#C9D4F2;font-size:15px;min-height:44px}
+.tab a:hover{background:rgba(255,255,255,.08)}
+.tab a.on{background:#fff;color:#14234B;font-weight:600}
+.tab a.hm{background:none;color:#C9D4F2;font-weight:400}
+.tab a[target]{margin-top:auto}
+.tab svg{width:20px;height:20px}
+.top{padding-left:32px;padding-right:32px}
+main{max-width:1240px;padding:8px 32px 48px;column-count:2;column-gap:20px}
+main>*{break-inside:avoid}
+main>.hi,main>.sub,main>.seg,main>.subs,main>.bk,main>.tiles,main>h1,main>h2,main>.btn,main>.chips,main>.note,main>.lapo,main>#money,main>#admin,main>#engage{column-span:all}
+main>.card,main>.hero,main>.row2{display:block;margin:0 0 20px}
+main>.row2{display:grid}
+.hi{font-size:32px}
+.tiles{grid-template-columns:repeat(6,1fr);margin-bottom:20px}
+.lapo{display:block}.phn{display:none!important}
+.toast{left:auto;right:32px;bottom:32px;max-width:420px}
+.wkh{display:flex;justify-content:space-between;align-items:center;gap:12px}.wkh h3{margin:0}.wkh .chips{margin:0}
+.wkd{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin:14px 0}
+.wkd>div{background:var(--soft);border-radius:12px;padding:10px;min-height:96px;display:flex;flex-direction:column;gap:4px}
+.wkd>div.td{outline:2px solid var(--navy)}.wkd>div.past{opacity:.55}
+.wkd small{color:var(--mut);font-size:12px}.wkd b{font:700 20px var(--h)}
+.wkd span{font-size:12px;line-height:1.3;padding:3px 6px;border-radius:6px;background:var(--card,#fff)}
+.wkd span.game{background:#14234B;color:#fff}.wkd span.comm{background:#FFF4CC;color:#5A4500}
+.wkd em{font-size:12px;color:var(--mut);font-style:normal}
+.wkf{display:grid;grid-template-columns:1fr 1fr;gap:20px}.wkf h4{font:700 14px var(--h);margin:0 0 6px}.wkf p{margin:0 0 6px;font-size:14px}.wkf p.past{opacity:.5;text-decoration:line-through}.wkf small{display:inline-block;width:34px;color:var(--mut)}
+.tw{overflow-x:auto}
+.ft{width:100%;border-collapse:collapse;font-size:13px}
+.ft th{text-align:left;font-weight:600;color:var(--mut);padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ft td{padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ft tr:hover td{background:var(--soft)}
+.ft .fc{text-align:center;font-size:12px;font-weight:600}.ft .fc.fok{color:#1F6B3A}.ft .fc.fdu{background:#FBD5DA;color:#8A1426}.ft .fc.fna{color:var(--mut);font-weight:400}.ft .fc.fss{color:#1F6B3A;background:#EAF7EE}
+.ft .ow{font-weight:700;text-align:right}
+.ft i.nt{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:var(--soft);font:600 10px var(--b,inherit);font-style:normal;color:var(--mut);cursor:help}
+}
 </style>
 </head><body>
 <header class="top"><img src="crest.webp" alt="FC Británico crest"><b>FC Británico</b><button class="up" id="up" aria-label="Refresh"><i></i><span id="upt">Loading</span></button></header>
