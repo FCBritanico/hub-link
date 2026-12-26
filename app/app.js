@@ -1,7 +1,7 @@
 /* FC Britanico hub app. Shows the last saved copy at once, then fetches a fresh one in the background. */
 {
 const API = 'https://script.google.com/macros/s/AKfycbw5hTre9a_hMSglfd4pEiop8BPjbQXEhQc3ieW0V1H3bgv2ser-RRuDUtNtUA8E94BC6w/exec';
-const HUB = 'https://hub.fcbritanico.com';
+const HUB = API + '?full=1'; // old hub, hidden since 26 Dec
 const DEMO = /[?&]demo/.test(location.search) || window.FCB_DEMO;
 const $ = s => document.querySelector(s);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
