@@ -77,7 +77,7 @@ function signin(step, email) {
 function route() { const h = location.hash.slice(1).split('-'); return { v: h[0] || 'home', t: h[1] || '1s', s: h[2] || '' }; }
 function tabs(v) {
   // Money, Admin and Engagement only show in the laptop side menu (.wide); on a phone they open from the Home tiles.
-  $('#tab').innerHTML = [['home', 'Home', 'home'], ['football', 'Football', 'ball'], ['money', 'Money', 'coin', 1], ['admin', 'Admin', 'card', 1], ['engage', 'Engagement', 'mega', 1], ['tasks', 'Tasks', 'check'], ['calendar', 'Calendar', 'cal'], ['hub', 'Full hub', 'grid']].map(([k, n, i, w]) =>
+  $('#tab').innerHTML = [['home', 'Home', 'home'], ['football', 'Football', 'ball'], ['money', 'Money', 'coin', 1], ['admin', 'Admin', 'card', 1], ['engage', 'Engagement', 'mega', 1], ['tasks', 'Tasks', 'check'], ['calendar', 'Calendar', 'cal']].map(([k, n, i, w]) =>
     `<a href="${k === 'hub' ? HUB : '#' + k}" class="${[k === v || (k === 'home' && /money|admin|engage/.test(v)) ? 'on' : '', k === 'home' && /money|admin|engage/.test(v) ? 'hm' : '', w ? 'wide' : ''].join(' ').trim()}" ${k === 'hub' ? 'target="_blank" rel="noopener"' : ''}>${ic(ICON[i])}${n}</a>`).join('');
 }
 function render() {
@@ -199,7 +199,7 @@ function football(t) {
   ${T.venue ? `<dt>Where</dt><dd>${T.map ? `<a href="${esc(T.map)}" target="_blank" rel="noopener">${esc(T.venue)}</a>` : esc(T.venue)}</dd>` : ''}
   <dt>Kit</dt><dd><span class="kit" style="background:${kitc}"></span>${esc(T.kit || '')}${T.theirKit ? ` <span class="note">(they wear ${esc(String(T.theirKit).toLowerCase())})</span>` : ''}</dd></dl></div>
   ${t !== '7s' ? `<div class="row2"><div class="card"><div class="note">Tuesday training</div><div class="big" style="font-size:34px">${tue}</div></div>${t === '1s' ? `<div class="card"><div class="note">Thursday training</div><div class="big" style="font-size:34px">${thu}</div></div>` : `<div class="card"><div class="note">Not answered</div><div class="big" style="font-size:34px">${(tr.unanswered || {})[t] || 0}</div></div>`}</div>` : ''}
-  ${attn.length ? `<div class="card att"><h3>Needs attention</h3>${attn.map(x => `<a href="${HUB}" target="_blank" rel="noopener"><span>${esc(x.title)}<small>${esc(x.note || '')}</small></span><span>›</span></a>`).join('')}</div>` : ''}
+  ${attn.length ? `<div class="card att"><h3>Needs attention</h3>${attn.map(x => `<a href="#football"><span>${esc(x.title)}<small>${esc(x.note || '')}</small></span><span>›</span></a>`).join('')}</div>` : ''}
   <a class="btn ghost" href="#football-${t}-squad">Pick the squad</a>`;
 }
 
@@ -284,7 +284,7 @@ function moneyView() {
   <p class="note">Fee emails go out with a Pay button, and card payments tick themselves off every hour.</p></div>
   ${(F.upcoming || []).length ? `<div class="card"><h3>Coming up</h3>${F.upcoming.map(u => `<div class="ln"><span>${esc(u[0])}<small>${esc(u[2])} · ${esc(u[3])}</small></span><b>${eur(u[4])}</b></div>`).join('')}</div>` : ''}
   ${(F.recent || []).length ? `<div class="card"><h3>Latest in the bank</h3>${F.recent.slice().reverse().map(r => `<div class="ln"><span>${esc(r[1] || '')}<small>${esc(r[2] || '')} · ${dShort(r[0])}</small></span><b class="${+r[3] > 0 ? 'pos' : ''}">${eur(r[3])}</b></div>`).join('')}</div>` : ''}
-  <a class="btn ghost" href="${HUB}" target="_blank" rel="noopener">Upload a bank file or invoice in the full hub</a>`;
+ `;
 }
 
 /* ---------- admin ---------- */
@@ -324,7 +324,7 @@ function engageView() {
   <p class="note">Quizzes this season: ${So.quizDone || 0} of ${So.quizTarget || 8}.</p></div>
   <div class="card att"><h3>Media</h3>${(M.games || []).map(g => `<div class="li"><b>${esc(g.title)}</b><small>${dShort(g.date)}${(g.jobs || []).length ? ' · ' + g.jobs.length + ' jobs' : ''}${g.photos ? ' · photos in' : ' · photos wanted'}</small></div>`).join('') || '<p class="note">No games waiting on photos or posts.</p>'}
   <p class="note">${(M.ideas || []).length} post ideas saved.</p></div>
-  <a class="btn ghost" href="${HUB}" target="_blank" rel="noopener">Add a sponsor or social in the full hub</a>`;
+  `;
 }
 
 /* ---------- calendar ---------- */

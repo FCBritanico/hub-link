@@ -72,8 +72,18 @@ function kit(X) {
     ${S.map(s => { const c = thisMonth(s); return `<button class="pl" data-count="${s}"><span style="display:flex;gap:10px;align-items:center">${shirt(KCOL[s])}<span><b>${s} kit</b><small>${ck[s] ? esc(ck[s]) + ' checks it' : 'No checker set'}${c ? ' · done ' + dShort(c.on) + ' by ' + esc(c.by) : ' · not done yet'}</small></span></span>${c ? '<span class="tag">Done</span>' : '<b>Count ›</b>'}</button>`; }).join('')}</div>
   <div class="card"><h3>To buy</h3>${B.map(b => `<div class="li"><b>${esc(b.item)}${b.qty ? ' x' + b.qty : ''}${b.cost ? ', ' + eur(b.cost) : ''}</b><small>${esc(b.set || '')}${b.note ? ' · ' + esc(b.note) : ''}${b.by ? ' · added by ' + esc(b.by) : ''}</small>
     <div class="chips">${BUY.map(s => `<button class="chipb${b.status === s ? ' on' : ''}" data-buy="${esc(b.id)}" data-st="${s}">${s}</button>`).join('')}</div></div>`).join('') || '<p class="note">Nothing on the list.</p>'}
+    ${passBox(K, B, X)}
     ${buyAdd ? `<form class="tf" id="badd"><label>What<input name="item" required></label><label>Kit<input name="set" placeholder="Navy, White, Red, Equipment"></label><label>How many<input name="qty" type="number" min="1" inputmode="numeric"></label><label>Cost (€)<input name="cost" type="number" min="0" step="0.01" inputmode="decimal"></label><label>Note<input name="note"></label><button class="btn">Add</button><button type="button" class="btn ghost" id="bcancel">Cancel</button><p class="note rmsg"></p></form>` : '<button class="btn ghost" id="baddb">+ Add something to buy</button>'}</div>
   ${C.length ? `<div class="card"><h3>Past counts</h3>${C.slice(0, 8).map(c => `<div class="li"><b>${esc(c.set)} kit, ${esc(mn(c.month))}</b><small>${dShort(c.on)} by ${esc(c.by)} · Shirts: ${esc(c.shirts)}${c.shorts ? ' · Shorts: ' + esc(c.shorts) : ''}${c.socks ? ' · Socks: ' + esc(c.socks) : ''}${c.note ? ' · ' + esc(c.note) : ''}</small></div>`).join('')}</div>` : ''}`;
+}
+// Pass the shopping list to someone: it goes in their Tasks with the list (was only in the old hub)
+function passBox(K, B, X) {
+  const { esc, dShort } = F(), by = K.buyer, ppl = X.people || [];
+  if (!B.some(b => b.status === 'To buy')) return '';
+  const done = by && by.to;
+  return '<form class="tf" id="bpass"><p class="note">' + (done ? 'Passed to ' + esc(by.to) + ' on ' + dShort(by.on) + '. It is in their Tasks.' : 'Who will buy these? It goes in their Tasks with the list.') + '</p>'
+    + '<label>Who buys it<select name="who"><option value="">Pick someone</option>' + ppl.map(p => '<option' + (done && by.to === p ? ' selected' : '') + '>' + esc(p) + '</option>').join('') + '</select></label>'
+    + '<button class="btn ghost">' + (done ? 'Pass it on again' : 'Pass the list on') + '</button><p class="note rmsg"></p></form>';
 }
 function countForm(K) {
   const { esc } = F(), nums = Object.keys(kc.shirts).map(Number).sort((a, b) => a - b), col = { Good: 'var(--in)', Missing: 'var(--out)', Worn: 'var(--wait)' };
@@ -115,6 +125,7 @@ function wire(r) {
   q('[data-buy]').forEach(b => b.addEventListener('click', () => busy(b, 'setKitBuy', [b.dataset.buy, b.dataset.st])));
   const ba = $('#baddb'); if (ba) ba.addEventListener('click', () => { buyAdd = true; render(); });
   const bc = $('#bcancel'); if (bc) bc.addEventListener('click', () => { buyAdd = false; render(); });
+  const bp = $('#bpass'); if (bp) bp.addEventListener('submit', ev => { ev.preventDefault(); const w = bp.who.value; if (!w) { bp.querySelector('.rmsg').textContent = 'Pick who will buy it'; return; } busy(bp, 'passKitList', [w], () => toast('Passed to ' + w)); });
   const bf = $('#badd'); if (bf) bf.addEventListener('submit', ev => { ev.preventDefault(); const x = {}; new FormData(bf).forEach((v, k) => x[k] = v); busy(bf, 'addKitBuy', [x], () => { buyAdd = false; toast('Added'); }); });
 }
 window.FCBX = window.FCBX || {};
