@@ -9,7 +9,9 @@ const store = {
   get(k) { try { return JSON.parse(localStorage.getItem('fcb_' + k)); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem('fcb_' + k, JSON.stringify(v)); } catch (e) {} }
 };
-let D = store.get('data'), loading = false;
+// Sample data (?demo) is never saved, and a saved sample is never shown in the real app (26 Dec)
+let D = DEMO ? null : store.get('data'), loading = false;
+if (D && D.snap && D.snap.demo) { D = null; store.set('data', null); }
 const ic = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const ICON = { check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', cal: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>', home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>', ball: '<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/>', coin: '<circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.2a3 3 0 1 0 0 5.6M8 11h5M8 13h5"/>', card: '<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6 15.5c.8-1.4 5.2-1.4 6 0M14.5 10h3M14.5 13h3"/>', mega: '<path d="M4 10v4h3l7 4V6l-7 4H4z"/><path d="M17.5 9.5a3.5 3.5 0 0 1 0 5"/>', grid: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>' };
 const COL = { A: 'var(--in)', P: 'var(--wait)', U: 'var(--out)', N: 'var(--out)' };
@@ -40,7 +42,7 @@ async function load() {
       j = await r.json();
       if (j.signin) { store.set('s', null); loading = false; return signin(); }
     }
-    if (j && j.ok) { D = j; store.set('data', j); }
+    if (j && j.ok) { D = j; if (!DEMO) store.set('data', j); }
   } catch (e) { console.warn(e); }
   loading = false; render();
 }
@@ -250,7 +252,7 @@ async function taskSave(params) {
   const q = Object.keys(params).map(k => k + '=' + encodeURIComponent(params[k])).join('&');
   const j = await (await fetch(API + '?api=apptask&s=' + encodeURIComponent(store.get('s')) + '&' + q)).json();
   if (!j.ok) throw new Error(j.error || 'not saved');
-  D.areas.tasks = j.tasks; store.set('data', D); return j.task;
+  D.areas.tasks = j.tasks; (DEMO || store.set('data', D)); return j.task;
 }
 function tasksWire() {
   document.querySelectorAll('[data-who]').forEach(b => b.addEventListener('click', () => { taskWho = b.dataset.who; store.set('taskwho', taskWho); render(); }));
@@ -395,7 +397,7 @@ async function act(fn, args) {
   const j = await r.json();
   if (j.signin) { store.set('s', null); signin(); throw new Error('Please sign in again'); }
   if (!j.ok) throw new Error(j.error || 'Not saved');
-  if (j.snap) D.snap = j.snap; if (j.areas) D.areas = j.areas; store.set('data', D);
+  if (j.snap) D.snap = j.snap; if (j.areas) D.areas = j.areas; (DEMO || store.set('data', D));
   return j.result;
 }
 function toast(t) { const m = document.createElement('div'); m.className = 'toast'; m.textContent = t; document.body.appendChild(m); setTimeout(() => m.remove(), 3500); }
@@ -425,3 +427,6 @@ if (D) render();
 load();
 if ('serviceWorker' in navigator && !DEMO && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+
+// On the sample page, say so and link to the real hub
+if (DEMO && !window.FCB_DEMO) { const b = document.createElement('a'); b.href = './'; b.textContent = 'Sample data only. Tap here for the real hub.'; b.style.cssText = 'display:block;background:#F5C518;color:#14234B;text-align:center;font:600 13px Inter,sans-serif;padding:9px;text-decoration:none'; document.body.prepend(b); }
