@@ -127,25 +127,33 @@ function week(t) {
 
 /* Training */
 function training(t) {
-  const { D, esc } = F(), tr = D.snap.training || {}, at = D.snap.attendance || {}, T = D.snap.teams || {};
-  const now = new Date(), mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
-  const day = k => { const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + k); return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' }); };
-  const past = k => new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + k, 23) < now;
-  const base = { '1s': ((tr.tue || {})['1s'] || []).slice(), '2s': ((tr.tue || {})['2s'] || []).slice() };
-  const half = { '1s': base['1s'].filter(n => !trMoved[n]).concat(base['2s'].filter(n => trMoved[n])), '2s': base['2s'].filter(n => !trMoved[n]).concat(base['1s'].filter(n => trMoved[n])) };
-  const un = tr.unanswered || {}, no = (tr.no || {}).tue || {}, TARGET = 14;
+  const { D, esc } = F(), tr = D.snap.training || {}, at = D.snap.attendance || {}, T = D.snap.teams || {}, TARGET = 14;
   const short = n => { const w = String(n).trim().split(/\s+/); return w.length > 1 ? w[0] + ' ' + w[w.length - 1][0] : n; };
-  // Green pitch view (Neil, 25 Dec): 1s and 2s on one pitch, half each, like the full hub.
-  const col = k => `<div class="ph ph${k}"><h4>${k} <small>${half[k].length > TARGET ? half[k].length + ', ' + (half[k].length - TARGET) + ' over ' + TARGET : half[k].length + ' of ' + TARGET}</small></h4><div class="ppl">${half[k].map(n => `<button class="pk on${trSel === n ? ' sel' : ''}${trMoved[n] ? ' mv' : ''}" data-tr="${esc(n)}" title="${esc(n)}">${esc(short(n))}</button>`).join('') || '<p class="pn">Nobody yet</p>'}</div><p class="pn">${un[k] != null ? un[k] + ' not answered' : ''}${no[k] != null ? ', ' + no[k] + ' can\u2019t' : ''}</p></div>`;
-  const thu = (tr.thu || {})['1s'] || [];
+  const dLong = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
+  // The next sessions in Spond, whatever the week (Neil, 26 Dec). Pitch view for every session:
+  // both teams on one pitch, half each, or one team on its half.
+  const one = s => {
+    const ks = ['1s', '2s'].filter(k => s.teams[k]), both = ks.length === 2, mv = trMoved[s.date] || {}, half = {};
+    if (both) { const b1 = s.teams['1s'].yes, b2 = s.teams['2s'].yes; half['1s'] = b1.filter(n => !mv[n]).concat(b2.filter(n => mv[n])); half['2s'] = b2.filter(n => !mv[n]).concat(b1.filter(n => mv[n])); }
+    else half[ks[0]] = s.teams[ks[0]].yes.slice();
+    const sel = trSel && trSel.indexOf(s.date + '|') === 0 ? trSel.slice(11) : null;
+    const col = k => { const x = s.teams[k], h = half[k];
+      return `<div class="ph phDK"DBOTH><h4>DK <small>DCOUNT</small></h4><div class="ppl">DPPL</div><p class="pn">DUN not answered, DNO can\u2019t</p></div>`
+        .replace('DK', k).replace('DK', k).replace('DBOTH', both ? '' : ' style="border:0"')
+        .replace('DCOUNT', h.length > TARGET ? h.length + ', ' + (h.length - TARGET) + ' over ' + TARGET : h.length + ' of ' + TARGET)
+        .replace('DPPL', h.map(n => '<button class="pk on' + (sel === n ? ' sel' : '') + (mv[n] ? ' mv' : '') + '" data-tr="' + esc(s.date + '|' + n) + '" title="' + esc(n) + '">' + esc(short(n)) + '</button>').join('') || '<p class="pn">Nobody yet</p>')
+        .replace('DUN', x.un).replace('DNO', x.no); };
+    const max = Math.max.apply(null, ks.map(k => half[k].length));
+    const note = both ? '1s and 2s share the pitch, half each.' : ks[0] + ' training.';
+    return '<div class="card"><h3>' + dLong(s.date) + '</h3><p class="note">' + esc(s.time || '19:00') + ' \u00b7 ' + note + ' Aim: ' + TARGET + (both ? ' a half' : '') + '.</p>'
+      + '<div class="pitch' + (max > 20 ? ' dn xd' : max > 14 ? ' dn' : '') + '">' + (both ? col('1s') + '<i class="pc"></i>' + col('2s') : col(ks[0])) + '</div>'
+      + (both ? (sel ? '<button class="btn" data-trmove="' + esc(s.date) + '">Move ' + esc(sel) + ' to the other half</button>' : '<p class="note">Tap a name, then move it to the other half.</p>') + (Object.keys(mv).length ? '<button class="btn ghost" data-trundo="' + esc(s.date) + '">Undo moves</button>' : '') + '<p class="note">Moves are just for planning on this phone. They don\u2019t change Spond.</p>' : '') + '</div>';
+  };
   const rate = x => { const m = String(at[x] || '').match(/(\d+)\/(\d+)/); return m ? +m[1] / +m[2] : -1; };
   const att = k => ((T[k] || {}).players || []).map(x => x[0]).filter(n => at[n] != null).sort((a, b) => rate(b) - rate(a));
-  return `<div class="card"><h3>${day(1)}${past(1) ? ' <small class="note">(done)</small>' : ''}</h3><p class="note">19:00 · 1s and 2s share one pitch, half each. Aim: ${TARGET} a half.</p>
-    <div class="pitch${Math.max(half['1s'].length, half['2s'].length) > 20 ? ' dn xd' : Math.max(half['1s'].length, half['2s'].length) > 14 ? ' dn' : ''}">${col('1s')}<i class="pc"></i>${col('2s')}</div>
-    ${trSel ? `<button class="btn" id="trmove">Move ${esc(trSel)} to the other half</button>` : '<p class="note">Tap a name, then move it to the other half.</p>'}${Object.keys(trMoved).length ? '<button class="btn ghost" id="trundo">Undo moves</button>' : ''}
-    <p class="note">Moves are just for planning on this phone. They don\u2019t change Spond.</p></div>
-  <div class="card"><h3>${day(3)}${past(3) ? ' <small class="note">(done)</small>' : ''}</h3><p class="note">1s training. The 2s play their 7-a-side game instead.</p><div class="big" style="font-size:34px">${thu.length} <small>coming</small></div><div class="ppl">${thu.map(n => `<span class="p" style="--c:var(--in)">${esc(n)}</span>`).join('')}</div><p class="note">${(tr.unansweredThu || {})['1s'] != null ? tr.unansweredThu['1s'] + ' not answered' : ''}${((tr.no || {}).thu || {})['1s'] != null ? ', ' + tr.no.thu['1s'] + ' can\u2019t' : ''}</p></div>
-  <details class="card"><summary><b>Season attendance</b></summary>${['1s', '2s'].map(k => `<h4>${k}</h4>${att(k).map(n => { const r = rate(n); return `<div class="ln"><span>${esc(n)}</span><b>${esc(at[n])}</b></div><div class="bar thin"><i style="width:${Math.max(0, r) * 100}%;background:var(--in)"></i></div>`; }).join('') || '<p class="note">No attendance yet.</p>'}`).join('')}</details>`;
+  const list = tr.next || null;
+  return (list ? (list.length ? list.map(one).join('') : '<div class="card"><h3>No training in Spond yet</h3><p class="note">The next session shows here as soon as it is in Spond.</p></div>') : '<div class="card"><p class="note">Updating the training list. Reopen the app in a minute.</p></div>')
+    + '<details class="card"><summary><b>Season attendance</b></summary>' + ['1s', '2s'].map(k => '<h4>' + k + '</h4>' + (att(k).map(n => { const r = rate(n); return '<div class="ln"><span>' + esc(n) + '</span><b>' + esc(at[n]) + '</b></div><div class="bar thin"><i style="width:' + Math.max(0, r) * 100 + '%;background:var(--in)"></i></div>'; }).join('') || '<p class="note">No attendance yet.</p>')).join('') + '</details>';
 }
 
 /* Players: availability, fitness, stats */
@@ -184,8 +192,8 @@ function wire(r) {
   const pp = $('#ppack'); if (pp) pp.addEventListener('click', () => packTap(pp));
   const pw = $('#pcopy'); if (pw) pw.addEventListener('click', async () => { const txt = waMsg(t); try { await navigator.clipboard.writeText(txt); toast('Copied. Paste it into the WhatsApp group.'); } catch (e) { $('#pmsg2').textContent = txt; } });
   document.querySelectorAll('[data-tr]').forEach(b => b.addEventListener('click', () => { trSel = trSel === b.dataset.tr ? null : b.dataset.tr; render(); }));
-  const tm = $('#trmove'); if (tm) tm.addEventListener('click', () => { if (trMoved[trSel]) delete trMoved[trSel]; else trMoved[trSel] = 1; trSel = null; render(); });
-  const tu = $('#trundo'); if (tu) tu.addEventListener('click', () => { trMoved = {}; trSel = null; render(); });
+  document.querySelectorAll('[data-trmove]').forEach(b => b.addEventListener('click', () => { const d = b.dataset.trmove, n = trSel.slice(11), m = trMoved[d] = trMoved[d] || {}; if (m[n]) delete m[n]; else m[n] = 1; trSel = null; render(); }));
+  document.querySelectorAll('[data-trundo]').forEach(b => b.addEventListener('click', () => { delete trMoved[b.dataset.trundo]; trSel = null; render(); }));
   document.querySelectorAll('[data-pl]').forEach(b => b.addEventListener('click', () => { plOpen = plOpen === b.dataset.pl ? null : b.dataset.pl; render(); }));
   document.querySelectorAll('[data-fit]').forEach(b => b.addEventListener('click', async () => { b.textContent = '…'; try { await act('setFitness', [b.dataset.who, b.dataset.fit]); } catch (e) { toast(e.message); } render(); }));
   document.querySelectorAll('[data-rec]').forEach(b => b.addEventListener('click', () => { recOpen = recOpen === b.dataset.rec ? null : b.dataset.rec; render(); }));
