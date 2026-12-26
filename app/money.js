@@ -7,7 +7,7 @@ let decided = {}, mvEdit = null, mvF = 'all', upMsg = '', upBusy = false, INV = 
 
 function view(r) {
   const s = SUBS.some(x => x[0] === r.t) ? r.t : 'today', X = F().A();
-  const head = `<h1 class="hi">Money</h1><nav class="subs">${SUBS.map(([k, n]) => `<a href="#money-${k}" class="${k === s ? 'on' : ''}">${n}</a>`).join('')}</nav>`;
+  const head = `<h1 class="hi">Finance</h1><nav class="subs">${SUBS.map(([k, n]) => `<a href="#money-${k}" class="${k === s ? 'on' : ''}">${n}</a>`).join('')}</nav>`;
   if (!X || !X.finance) return head + F().waiting();
   if (s !== 'today' && !X.money) return head + '<div class="card"><p class="note">This screen fills in at the next update, within 15 minutes.</p></div>';
   return head + ({ today, moves, fees, cash, budget, invoices }[s])(X);

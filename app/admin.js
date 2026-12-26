@@ -7,7 +7,7 @@ let open = null, kitSet = null, kc = null, buyAdd = false, redo = false;
 
 function view(r) {
   const s = SUBS.some(x => x[0] === r.t) ? r.t : 'regs', X = F().A();
-  const head = `<h1 class="hi">Admin</h1><nav class="subs">${SUBS.map(([k, n]) => `<a href="#admin-${k}" class="${k === s ? 'on' : ''}">${n}</a>`).join('')}</nav>`;
+  const head = `<h1 class="hi">Admin</h1><nav class="subs">${SUBS.map(([k, n]) => `<a href="#admin-${k}" class="${k === s ? 'on' : ''}">${n}</a>`).join('')}<a href="#money">Finance</a></nav>`;
   if (!X) return head + F().waiting();
   return head + ({ regs, inbox, kit }[s])(X);
 }

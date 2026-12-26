@@ -78,9 +78,10 @@ function signin(step, email) {
 /* ---------- routes ---------- */
 function route() { const h = location.hash.slice(1).split('-'); return { v: h[0] || 'home', t: h[1] || '1s', s: h[2] || '' }; }
 function tabs(v) {
-  // Money, Admin and Engagement only show in the laptop side menu (.wide); on a phone they open from the Home tiles.
-  $('#tab').innerHTML = [['home', 'Home', 'home'], ['football', 'Football', 'ball'], ['money', 'Money', 'coin', 1], ['admin', 'Admin', 'card', 1], ['engage', 'Engagement', 'mega', 1], ['tasks', 'Tasks', 'check'], ['calendar', 'Calendar', 'cal']].map(([k, n, i, w]) =>
-    `<a href="${k === 'hub' ? HUB : '#' + k}" class="${[k === v || (k === 'home' && /money|admin|engage/.test(v)) ? 'on' : '', k === 'home' && /money|admin|engage/.test(v) ? 'hm' : '', w ? 'wide' : ''].join(' ').trim()}" ${k === 'hub' ? 'target="_blank" rel="noopener"' : ''}>${ic(ICON[i])}${n}</a>`).join('');
+  // Phone bar (Neil, 26 Dec): Home, Football, Admin, Engagement, Tasks. Finance and Calendar are laptop menu only (.wide);
+  // on a phone Finance opens from Admin (it lights Admin) and the Home tile, Calendar from its Home tile.
+  $('#tab').innerHTML = [['home', 'Home', 'home'], ['football', 'Football', 'ball'], ['money', 'Finance', 'coin', 1], ['admin', 'Admin', 'card'], ['engage', 'Engagement', 'mega'], ['tasks', 'Tasks', 'check'], ['calendar', 'Calendar', 'cal', 1]].map(([k, n, i, w]) =>
+    `<a href="${k === 'hub' ? HUB : '#' + k}" class="${[k === v || (k === 'admin' && v === 'money') ? 'on' : '', k === 'admin' && v === 'money' ? 'hm' : '', w ? 'wide' : ''].join(' ').trim()}" ${k === 'hub' ? 'target="_blank" rel="noopener"' : ''}>${ic(ICON[i])}${n}</a>`).join('');
 }
 function render() {
   stamp();
@@ -125,7 +126,7 @@ function home() {
   const spon = (X.sponsors || []).filter(x => x.stage === 'Signed').reduce((a, x) => a + (+x.deal || 0), 0);
   const tiles = [
     ['Football', att ? `<i class="dot"></i>${att} to look at` : 'All in order', '#football'],
-    ['Money', fe.owed != null ? eur(fe.owed) + ' in fees owed' : 'Fees and payments', '#money'],
+    ['Finance', fe.owed != null ? eur(fe.owed) + ' in fees owed' : 'Fees and payments', '#money'],
     ['Admin', adm ? `<i class="dot"></i>${adm} player${adm > 1 ? 's' : ''} to sort` : 'Players and Federation', '#admin'],
     ['Engagement', spon ? eur(spon) + ' sponsorship signed' : 'Sponsorship, media, socials', '#engage'],
     ['Tasks', myTasks.length ? (late ? '<i class="dot"></i>' : '') + myTasks.length + ' open for you' : 'Nothing for you', '#tasks'],
@@ -275,9 +276,9 @@ function alertNote(e) { console.warn(e); const m = document.createElement('div')
 
 /* ---------- money ---------- */
 function moneyView() {
-  const X = A(); if (!X || !X.finance) return back() + '<h1 class="hi">Money</h1>' + waiting();
+  const X = A(); if (!X || !X.finance) return back() + '<h1 class="hi">Finance</h1>' + waiting();
   const F = X.finance, fe = F.fees || {}, s = F.season || {};
-  return `${back()}<h1 class="hi">Money</h1><p class="sub">${esc(F.cashNote || '')}</p>
+  return `${back()}<h1 class="hi">Finance</h1><p class="sub">${esc(F.cashNote || '')}</p>
   <div class="row2"><div class="card"><small class="lb">In the bank</small><div class="num">${eur(F.cashToday)}</div></div>
   <div class="card"><small class="lb">Fees owed</small><div class="num">${eur(fe.owed)}</div><small class="note">${fe.players || 0} players</small></div></div>
   ${(F.attention || []).length ? `<div class="card att"><h3><i class="dot"></i>Needs a look</h3>${F.attention.map(a => `<div class="li"><b>${esc(a.title)}</b><small>${esc(a.note || '')}</small></div>`).join('')}</div>` : ''}
@@ -429,4 +430,4 @@ if ('serviceWorker' in navigator && !DEMO && location.protocol === 'https:') nav
 }
 
 // On the sample page, say so and link to the real hub
-if (DEMO && !window.FCB_DEMO) { const b = document.createElement('a'); b.href = './'; b.textContent = 'Sample data only. Tap here for the real hub.'; b.style.cssText = 'display:block;background:#F5C518;color:#14234B;text-align:center;font:600 13px Inter,sans-serif;padding:9px;text-decoration:none'; document.body.prepend(b); }
+if (window.FCB && window.FCB.DEMO && !window.FCB_DEMO) { const b = document.createElement('a'); b.href = './'; b.textContent = 'Sample data only. Tap here for the real hub.'; b.style.cssText = 'display:block;background:#F5C518;color:#14234B;text-align:center;font:600 13px Inter,sans-serif;padding:9px;text-decoration:none'; document.body.prepend(b); }
