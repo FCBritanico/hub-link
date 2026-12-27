@@ -1,7 +1,7 @@
 /* FC Britanico hub app: Football (Matchday, Week ahead, Squad, Training, Players, Recruitment) */
 (function () {
 const F = () => window.FCB;
-const SUBS = [['matchday', 'Matchday'], ['squad', 'Squad'], ['training', 'Training'], ['recruit', 'Recruits'], ['players', 'Players']];
+const SUBS = [['matchday', 'Matchday'], ['training', 'Training'], ['recruit', 'Recruits'], ['players', 'Players']];
 const SIZE = { '1s': 18, '2s': 16, '7s': 12 };
 const TELL = { '1s': 'Rudi', '2s': 'Alex', '7s': 'Chase' };
 const FIT = ['Fit', 'Doubt', 'Injured'];
@@ -16,18 +16,26 @@ function head(r) {
   <nav class="subs">${SUBS.map(([k, n]) => `<a href="#football-${t}-${k}" class="${k === s ? 'on' : ''}">${n}</a>`).join('')}</nav>`;
 }
 function view(r) {
+  if (r.s === 'squad') r = Object.assign({}, r, { s: 'matchday' });
   const s = r.s || 'matchday';
-  const body = { matchday, squad, week, training, players, recruit }[s] || matchday;
+  const body = { matchday, squad: matchday, week, training, players, recruit }[s] || matchday; // old Squad links land on Matchday
   return head(r) + body(r.t);
 }
 
 /* Matchday: the existing screen, plus the kit for the week */
 function matchday(t) {
+  // Matchday and Squad merged into one page (Neil, 27 Dec): the game, availability, the picker, send buttons, then the rest.
   const { D, esc } = F(), K = D.snap.kitSwap;
-  const html = F().football(t);
-  const kit = t === '7s' ? '' : `<div class="card"><h3>Kit this week</h3><p class="note">${K === true ? '1s in white, 2s in navy (swapped by hand).' : K === false ? 'Normal: 1s navy, 2s white (set by hand).' : 'Worked out from the opponent\u2019s colours.'}</p>
-    <div class="chips">${[['auto', 'Automatic'], ['normal', '1s navy'], ['swap', '1s white']].map(([k, n]) => `<button class="chipb${(K === null && k === 'auto') || (K === false && k === 'normal') || (K === true && k === 'swap') ? ' on' : ''}" data-kit="${k}">${n}</button>`).join('')}</div></div>`;
-  return html.replace(/^<h1 class="hi">Football<\/h1>\s*<div class="seg"[\s\S]*?<\/div>/, '') + kit;
+  const html = F().football(t).replace(/^<h1 class="hi">Football<\/h1>\s*<div class="seg"[\s\S]*?<\/div>/, '');
+  const cut = (from, to) => { const i = html.indexOf(from); if (i < 0) return ''; const j = to ? html.indexOf(to, i + from.length) : -1; return html.slice(i, j < 0 ? html.length : j); };
+  const AV = '<div class="card"><div class="big">', SQ = '<div class="card"><h3>Squad</h3>', MD = '<div class="card"><h3>Match details</h3>', AT = '<div class="card att"><h3>Needs attention</h3>';
+  const hero = html.slice(0, Math.max(0, html.indexOf(AV)));
+  const avail = cut(AV, SQ);
+  const det = (() => { const i = html.indexOf(MD); if (i < 0) return ''; const j = html.indexOf('</dl></div>', i); return html.slice(i, j + 11); })();
+  const attn = cut(AT, '<a class="btn ghost" href="#football-');
+  const kit = t === '7s' ? '' : '<div class="card"><h3>Kit this week</h3><p class="note">' + (K === true ? '1s in white, 2s in navy (swapped by hand).' : K === false ? 'Normal: 1s navy, 2s white (set by hand).' : 'Worked out from the opponent\u2019s colours.') + '</p><div class="chips">' + [['auto', 'Automatic'], ['normal', '1s navy'], ['swap', '1s white']].map(([k, n]) => '<button class="chipb' + ((K === null && k === 'auto') || (K === false && k === 'normal') || (K === true && k === 'swap') ? ' on' : '') + '" data-kit="' + k + '">' + n + '</button>').join('') + '</div></div>';
+  const sq = squad(t), US = '<div class="card"><h3>Us this season</h3>', u = sq.indexOf(US);
+  return hero + det + avail + (u < 0 ? sq : sq.slice(0, u)) + attn + kit + (u < 0 ? '' : sq.slice(u));
 }
 
 /* Squad: tap to pick, save, then copy the WhatsApp message */
@@ -37,7 +45,7 @@ function squad(t) {
   const want = SIZE[t], n = pick.size;
   const byPos = POS.map(ps => [ps, P.filter(x => x[1] === ps)]).filter(x => x[1].length);
   const us = (D.snap.stats || {}).us;
-  return `<div class="card"><h3>${esc(String(T.opponent || 'Next game').replace(/\s*\((h|a)\)$/, ''))}</h3><p class="note">${esc(T.when || 'Kick-off to confirm')}. Tap players to put them in the squad. Green are available, grey haven't said or are out.</p>
+  return `<div class="card"><h3>Pick the squad</h3><p class="note">Tap players to put them in the squad. Green are available, grey haven't said or are out.</p>
     <div class="big" style="font-size:34px">${n} <small>of ${want} picked</small></div>
     ${POS.map(ps => { const k = P.filter(x => x[1] === ps && pick.has(x[0])).length; return k ? `<span class="p" style="--c:var(--in)">${k} ${(k === 1 ? ps : POSN[ps]).toLowerCase()}</span> ` : ''; }).join('')}</div>
   ${byPos.map(([ps, L]) => `<div class="card"><h3>${POSN[ps]}</h3><div class="ppl">${L.sort((x, y) => 'APNU'.indexOf(x[2]) - 'APNU'.indexOf(y[2])).map(x => `<button class="pk${pick.has(x[0]) ? ' on' : ''} ${x[2]}" data-pk="${esc(x[0])}" style="--c:${COL[x[2]]}">${esc(x[0])}</button>`).join('')}</div></div>`).join('')}
