@@ -4,7 +4,7 @@ const KEY = 'fcb-players', $ = q => document.querySelector(q);
 const EMPTY = () => ({ s: '', email: '', data: null, q: [], team: '', draft: {}, dev: '', hide: 0 });
 let S = EMPTY(); try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
-let tab = 'home', open = {}, more = 4, err = '', step = 'email', msg = '', busy = false, sending = false, offline = false, loading = false, last = 0, dirty = false, prompt = null, order = [], editing = '';
+let tab = 'home', open = {}, more = 3, err = '', step = 'email', msg = '', busy = false, sending = false, offline = false, loading = false, last = 0, dirty = false, prompt = null, order = [], editing = '';
 
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const link = u => /^https:\/\//.test(u || '') ? esc(u) : '';
@@ -132,10 +132,13 @@ function answer(e) {
 }
 const head = e => `<div class="hd"><div><small>${esc(V.me.team)}${e.kind === 'game' ? ' game' : ''}</small><h3>${esc(e.title)}</h3></div><div class="ko">${when(e.d)}<br>${esc(time(e))}</div></div>`;
 const facts = e => `<dl class="facts">${e.kit ? `<dt>Kit</dt><dd>${shirt(e.kit)}${esc(e.kit)}</dd>` : ''}${e.kind === 'game' ? `<dt>Meet</dt><dd>${meet(e.time)}</dd>` : ''}${e.pitch ? `<dt>Pitch</dt><dd>${link(e.map) ? `<a href="${link(e.map)}" title="Open the map" target="_blank" rel="noopener">${esc(e.pitch)}</a>` : esc(e.pitch)}</dd>` : ''}</dl>`;
+function coming(e) {
+  if (!e.in || e.off) return '';
+  const names = [...e.in, ...((got(e) || {}).v === 'in' ? ['You'] : [])], o = open['w' + e.id];
+  return `<button class="in" aria-expanded="${!!o}" data-o="w${esc(e.id)}"><b>${names.length ? names.length + ' coming.' : 'No one confirmed yet'}</b> ${names.length ? o ? 'Hide names' : 'See who' : ''}</button>${o && names.length ? `<p class="nm">${names.map(esc).join(', ')}</p>` : ''}`;
+}
 function event(e) {
-  const names = [...(e.in || []), ...((got(e) || {}).v === 'in' ? ['You'] : [])], o = open['w' + e.id];
-  return `<article class="card ${e.kind === 'game' ? 'game' : ''} ${e.off ? 'off' : ''}">${head(e)}${e.off ? '' : facts(e)}${e.d[1] && !e.off ? '<div class="why">Saturday or Sunday. We\'ll tell you as soon as the league confirms.</div>' : ''}${answer(e)}
-  ${e.in && !e.off ? `<button class="in" aria-expanded="${!!o}" data-o="w${esc(e.id)}"><b>${names.length ? names.length + ' coming.' : 'No one confirmed yet'}</b> ${names.length ? o ? 'Hide names' : 'See who' : ''}</button>${o && names.length ? `<p class="nm">${names.map(esc).join(', ')}</p>` : ''}` : ''}</article>`;
+  return `<article class="card ${e.kind === 'game' ? 'game' : ''} ${e.off ? 'off' : ''}">${head(e)}${e.off ? '' : facts(e)}${e.d[1] && !e.off ? '<div class="why">Saturday or Sunday. We\'ll tell you as soon as the league confirms.</div>' : ''}${answer(e)}${coming(e)}</article>`;
 }
 function setup() { // one card at a time: install first, then notifications
   if (S.hide > Date.now()) return '';
@@ -152,31 +155,33 @@ function home() {
   const n = todo(), l = order.map(i => week().find(e => e.id === i)).filter(Boolean), m = l.filter(e => !e.off && (got(e) || {}).v === 'maybe').length;
   week().forEach(e => { if (!l.includes(e)) l.push(e); });
   return `<h1>Hi ${esc(V.me.name)}</h1><p class="sub">${!l.length ? 'Nothing coming up yet.' : n ? `${NUM[n] || n} ${n === 1 ? 'date needs' : 'dates need'} your answer` : m ? `${NUM[m] || m} ${m === 1 ? 'date' : 'dates'} still to confirm` : "You're all up to date. Thanks for answering."}</p>
-  ${setup()}${l.map(event).join('')}<button class="btn g" data-g="fixtures">Away soon? Answer further ahead</button>
+  ${setup()}${l.map(event).join('')}<button class="btn g" data-g="fixtures">Answer further ahead</button>
   ${V.socials.length ? `<h2>Club socials</h2><div class="card">${V.socials.map(x => `<div class="row"><div><b>${esc(x.what)}</b><small>${esc(x.where)}</small></div><div class="ko">${day(x.d)}${x.time ? '<br>' + esc(x.time) : ''}</div></div>`).join('')}</div>` : ''}`;
 }
 function line(e) {
   const a = got(e), o = open[e.id];
-  return `<div class="wkrow"><button class="lt" aria-expanded="${!!o}" data-o="${esc(e.id)}"><span><b>${esc(e.title)}</b><small>${when(e.d)}, ${time(e).replace('To', 'to')}</small></span><em class="st ${e.off ? 's-out' : a ? 's-' + a.v : ''}">${e.off ? 'Off' : a ? TAG[a.v] : 'Answer'}</em></button>${o ? answer(e) : ''}</div>`;
+  return `<div class="wkrow ${e.kind === 'game' && tab === 'fixtures' ? 'match' : ''}"><button class="lt" aria-expanded="${!!o}" data-o="${esc(e.id)}"><span><b>${esc(e.title)}</b><small>${when(e.d)}, ${time(e).replace('To', 'to')}</small></span><em class="st ${e.off ? 's-out' : a ? 's-' + a.v : ''}">${e.off ? 'Off' : a ? TAG[a.v] : 'Answer'}</em></button>${o ? answer(e) + coming(e) : ''}</div>`;
 }
 function fixtures() {
   const wk = {}; V.events.forEach(e => (wk[monday(e.d[0])] ??= []).push(e));
   const all = Object.entries(wk), list = all.slice(0, more), w0 = monday(today()), d = S.draft;
-  return `<h1>Fixtures</h1><p class="sub">Your training and games. Answer as far ahead as you like.</p>
-  <div class="card"><h3 class="h3">I'm going to be away</h3><div class="two"><label for="af">First day<input id="af" type="date" min="${today()}" data-f="from" value="${esc(d.from)}"></label><label for="at">Last day<input id="at" type="date" min="${today()}" data-f="to" value="${esc(d.to)}"></label></div>
+  const away = `<div class="card" id="awy"><button class="lt" aria-expanded="${!!open.away}" data-o="away"><span><b>I'm going to be away</b><small>${V.away.length ? V.away.map(span).join(', ') : 'Holiday, work, a weekend off'}</small></span><em class="st">${open.away ? 'Close' : V.away.length ? 'Change' : 'Add dates'}</em></button>
+  ${open.away ? `<div class="two"><label for="af">First day<input id="af" type="date" min="${today()}" data-f="from" value="${esc(d.from)}"></label><label for="at">Last day<input id="at" type="date" min="${today()}" data-f="to" value="${esc(d.to)}"></label></div>
   <label class="fl" for="an">Add a note (optional)<input id="an" data-f="note" maxlength="100" placeholder="e.g. Weekend away" value="${esc(d.note)}"></label>${err ? `<p class="late" role="alert">${err}</p>` : ''}<button class="btn" data-away>Mark me as away</button>
   <p class="note">We'll answer "Can't make it" for you on those days. Only the team managers see the note.</p>
-  ${V.away.map(w => `<div class="row"><div><b>Away ${span(w)}</b>${w.note ? `<small>${esc(w.note)}</small>` : ''}</div><button class="try" data-x="${esc(w.id)}" aria-label="Remove ${span(w)}">Remove</button></div>`).join('')}</div>
-  ${list.map(([m, l]) => `<h2>${m === w0 ? 'This week' : 'Week of ' + day(m, 0)}</h2><div class="card">${l.map(line).join('')}</div>`).join('') || '<p class="note">No dates yet.</p>'}
-  ${more >= all.length ? '' : '<button class="btn g" data-more>Show more weeks</button>'}<p class="note">Kick-off times follow nearer the day.</p>`;
+  ${V.away.map(w => `<div class="row"><div><b>Away ${span(w)}</b>${w.note ? `<small>${esc(w.note)}</small>` : ''}</div><button class="try" data-x="${esc(w.id)}" aria-label="Remove ${span(w)}">Remove</button></div>`).join('')}` : ''}</div>`;
+  return `<h1>Fixtures and training</h1><p class="sub">Tap a date to answer. Go as far ahead as you like.</p>
+  ${list.map(([m, l]) => `<h2>${m === w0 ? 'This week' : m === plus(w0, 7) ? 'Next week' : 'Week of ' + day(m, 0)}</h2><div class="card">${l.map(line).join('')}</div>`).join('') || '<p class="note">No dates yet.</p>'}
+  ${more >= all.length ? '' : '<button class="btn g" data-more>Show more weeks</button>'}${away}<p class="note">Kick-off times follow nearer the day.</p>`;
 }
 function teams() {
   const k = S.team || V.me.team || '1s', t = V.teams[k], mine = V.me.plays && k === V.me.team ? V.events.filter(e => e.kind === 'game').slice(0, 4) : null, us = 'FC Británico';
-  return `<h1>Teams</h1><div class="seg" role="tablist">${['1s', '2s', '7s'].map(x => `<button role="tab" aria-selected="${x === k}" data-t="${x}">${x}</button>`).join('')}</div>
-  <h2>Coming up</h2><div class="card">${mine && mine.length ? mine.map(line).join('') + '<button class="btn g" data-g="fixtures">All fixtures and training</button>' : t.next.length ? t.next.map(x => `<div class="row"><div><b>${esc(x.title)}</b><small>${when(x.d)}, ${x.time ? esc(x.time) : 'to be confirmed'}</small></div></div>`).join('') : '<div class="row"><div><b>Next game</b><small>To be confirmed</small></div></div>'}</div>
+  const seg = (l, on, k, name) => `<div class="seg" role="tablist" aria-label="${name}" style="grid-template-columns:repeat(${l.length},1fr)">${l.map(x => `<button role="tab" aria-selected="${x[0] === on}" data-${k}="${x[0]}">${x[1]}</button>`).join('')}</div>`;
+  const table = t.table.length ? `<div class="card"><table><tr><th></th><th>Team</th><th>Played</th><th>+/-</th><th>Pts</th></tr>${t.table.map((r, i) => `<tr class="${r[0] === us ? 'us' : ''}"><td>${i + 1}</td><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${r[2] > 0 ? '+' : ''}${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}</table><p class="note">${esc(t.note)}</p></div>` : '<p class="note">No table yet.</p>';
+  const games = `<h2>Coming up</h2><div class="card">${mine && mine.length ? mine.map(line).join('') + '<button class="btn g" data-g="fixtures">All fixtures and training</button>' : t.next.length ? t.next.map(x => `<div class="row"><div><b>${esc(x.title)}</b><small>${when(x.d)}, ${x.time ? esc(x.time) : 'to be confirmed'}</small></div></div>`).join('') : '<div class="row"><div><b>Next game</b><small>To be confirmed</small></div></div>'}</div>
   <h2>Our results</h2><div class="card">${t.res.map(r => `<div class="row"><div><b>${esc(r[0])}</b><small>${day(r[1])}</small></div><span class="sc ${esc(r[3])}">${esc(r[2])}</span></div>`).join('')}<a class="btn g" href="https://www.fcbritanico.com" target="_blank" rel="noopener">Match reports on the website</a></div>
-  ${t.table.length ? `<h2>League table</h2><div class="card"><table><tr><th></th><th>Team</th><th>Played</th><th>+/-</th><th>Pts</th></tr>${t.table.map((r, i) => `<tr class="${r[0] === us ? 'us' : ''}"><td>${i + 1}</td><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${r[2] > 0 ? '+' : ''}${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}</table><p class="note">${esc(t.note)}</p></div>` : ''}
   ${t.other.length ? `<h2>Rest of the league, ${day(t.other[0][3], 0)}</h2><div class="card">${t.other.map(r => `<div class="row"><div><b>${esc(r[0])}</b><small>${esc(r[2])}</small></div><span class="sc">${esc(r[1])}</span></div>`).join('')}</div>` : ''}`;
+  return `<h1>Teams</h1>${seg([['1s', '1s'], ['2s', '2s'], ['7s', '7s']], k, 't', 'Team')}${seg([['games', 'Fixtures and results'], ['table', 'League table']], S.show || 'games', 'show', 'Show')}${S.show === 'table' ? table : games}`;
 }
 const PREFS = [['ask', 'Training and games', 'Once a week, when dates need your answer'], ['nudge', 'One reminder', "Only if you haven't answered, or said you're not sure"], ['news', 'Changes', 'A new kick-off time, pitch or kit, or something called off'], ['fees', 'Your fees', 'Once a month, only if something is due']];
 function me() {
@@ -191,7 +196,7 @@ function me() {
 const GROUPS = [['in', 'Coming'], ['maybe', 'Not sure'], ['out', "Can't make it"], ['', 'No answer yet']];
 function squad() {
   const l = V.events.filter(e => e.squad), wa = 'https://wa.me/?text=' + encodeURIComponent('Availability is out for this week. Please confirm if you can make it: ' + location.origin + location.pathname);
-  return `<h1>Squad</h1><p class="sub">Who's coming in the next two weeks. Only managers see this page.</p><a class="btn g" href="${esc(wa)}" target="_blank" rel="noopener">Share the link on WhatsApp</a>
+  return `<h1>Squad</h1><p class="sub">Who's coming, who isn't and why. Only the team managers see this page.</p><a class="btn g" href="${esc(wa)}" target="_blank" rel="noopener">Send players the app link on WhatsApp</a>
   ${l.map(e => {
     const by = v => e.squad.filter(p => p.v === v), o = open['s' + e.id], ed = editing === e.id;
     return `<article class="card ${e.off ? 'off' : ''}">${head(e)}${e.off ? '<div class="done off">Called off</div>' : facts(e) + `<div class="cnt">${GROUPS.map(g => `<div><b>${by(g[0]).length}</b>${['Coming', 'Not sure', "Can't", 'No answer'][GROUPS.indexOf(g)]}</div>`).join('')}</div>`}
@@ -257,6 +262,7 @@ document.addEventListener('click', async ev => {
   else if (has('w')) { const a = V.ans[d.e] || {}, n = $('#n-' + CSS.escape(d.e)); say(d.e, a.v, a.why === d.w ? '' : d.w, n ? n.value : a.note); draw(); }
   else if (has('o')) { open[d.o] = !open[d.o]; draw(); }
   else if (has('t')) { S.team = d.t; save(); draw(); }
+  else if (has('show')) { S.show = d.show; save(); draw(); }
   else if (has('s')) { queue({ a: 'prefs', prefs: { ...V.me.prefs, [d.s]: V.me.prefs[d.s] ? 0 : 1 } }); draw(); }
   else if (has('away')) {
     const { from, to, note } = S.draft, end = to || from;
@@ -264,7 +270,7 @@ document.addEventListener('click', async ev => {
     if (!err) { S.draft = {}; queue({ a: 'away', id: id(), from, to: end, note: (note || '').trim() }); } draw();
   }
   else if (has('x')) { queue({ a: 'unaway', id: d.x }); draw(); }
-  else if (has('more')) { more += 4; draw(); }
+  else if (has('more')) { more += 3; draw(); }
   else if (has('later')) { S.hide = Date.now() + 7 * 864e5; save(); draw(); }
   else if (has('install')) { const p = prompt; prompt = null; p.prompt(); await p.userChoice; draw(); }
   else if (has('push')) { b.disabled = true; try { toast(await subscribe(true) ? 'Notifications are on' : 'Notifications stay off'); } catch (e) { toast('That did not work. Please try again.'); console.warn(e); } draw(); }
