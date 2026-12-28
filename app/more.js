@@ -1,7 +1,7 @@
 /* FC Britanico hub app: Engagement (Sponsorship, Media, Social) and Calendar with add/remove */
 (function () {
 const F = () => window.FCB;
-const SUBS = [['spons', 'Sponsorship'], ['media', 'Media'], ['social', 'Social']];
+const SUBS = [['spons', 'Sponsorship'], ['media', 'Media'], ['social', 'Social'], ['web', 'Website']];
 const STAGES = ['Cold', 'Warm', 'Emailed', 'Talking', 'Signed', 'Not this year', 'No reply'];
 const PILLARS = ['Create connection', 'Grow the club', 'Build the FCB brand'];
 let spOpen = null, spAdd = false, spF = 'live', soAdd = false, soOpen = null, askAdd = false, ideaAdd = false, calAdd = false;
@@ -14,8 +14,9 @@ const busy = async (el, fn, args, ok) => {
 const formObj = f => { const x = {}; new FormData(f).forEach((v, k) => x[k] = v); return x; };
 
 function view(r) {
-  const s = SUBS.some(x => x[0] === r.t) ? r.t : 'spons', X = F().A();
+  const s = SUBS.some(x => x[0] === r.t) ? r.t : /^web/.test(r.t || '') ? 'web' : 'spons', X = F().A();
   const head = `<h1 class="hi">Engagement</h1><nav class="subs">${SUBS.map(([k, n]) => `<a href="#engage-${k}" class="${k === s ? 'on' : ''}">${n}</a>`).join('')}</nav>`;
+  if (s === 'web') return head + (window.FCBX.web ? window.FCBX.web.view(r) : F().waiting());
   if (!X) return head + F().waiting();
   return head + ({ spons, media, social }[s])(X);
 }
@@ -71,6 +72,7 @@ function social(X) {
 }
 
 function wire() {
+  if (document.getElementById('wsub') && window.FCBX.web) return window.FCBX.web.wire();
   const { $, render } = F(), q = s => document.querySelectorAll(s), on = (id, fn) => { const e = $(id); if (e) e.addEventListener('click', fn); };
   q('[data-sp]').forEach(b => b.addEventListener('click', () => { spOpen = spOpen === b.dataset.sp ? null : b.dataset.sp; render(); }));
   q('[data-spfl]').forEach(b => b.addEventListener('click', () => { spF = b.dataset.spfl; render(); }));
