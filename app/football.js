@@ -35,7 +35,8 @@ function matchday(t) {
   const attn = cut(AT, '<a class="btn ghost" href="#football-');
   const kit = t === '7s' ? '' : '<div class="card"><h3>Kit this week</h3><p class="note">' + (K === true ? '1s in white, 2s in navy (swapped by hand).' : K === false ? 'Normal: 1s navy, 2s white (set by hand).' : 'Worked out from the opponent\u2019s colours.') + '</p><div class="chips">' + [['auto', 'Automatic'], ['normal', '1s navy'], ['swap', '1s white']].map(([k, n]) => '<button class="chipb' + ((K === null && k === 'auto') || (K === false && k === 'normal') || (K === true && k === 'swap') ? ' on' : '') + '" data-kit="' + k + '">' + n + '</button>').join('') + '</div></div>';
   const sq = squad(t), US = '<div class="card"><h3>Us this season</h3>', u = sq.indexOf(US);
-  return hero + det + avail + (u < 0 ? sq : sq.slice(0, u)) + attn + kit + (u < 0 ? '' : sq.slice(u));
+  const rem = window.FCBR ? window.FCBR.game(t) : '';
+  return hero + det + avail + (rem ? '<div class="card"><h3>Spond reminder</h3>' + rem + '</div>' : '') + (u < 0 ? sq : sq.slice(0, u)) + attn + kit + (u < 0 ? '' : sq.slice(u));
 }
 
 /* Squad: tap to pick, save, then copy the WhatsApp message */
@@ -155,7 +156,7 @@ function training(t) {
     const note = both ? '1s and 2s share the pitch, half each.' : ks[0] + ' training.';
     return '<div class="card"><h3>' + dLong(s.date) + '</h3><p class="note">' + esc(s.time || '19:00') + ' \u00b7 ' + note + ' Aim: ' + TARGET + (both ? ' a half' : '') + '.</p>'
       + '<div class="pitch' + (max > 20 ? ' dn xd' : max > 14 ? ' dn' : '') + '">' + (both ? col('1s') + '<i class="pc"></i>' + col('2s') : col(ks[0])) + '</div>'
-      + (both ? (sel ? '<button class="btn" data-trmove="' + esc(s.date) + '">Move ' + esc(sel) + ' to the other half</button>' : '<p class="note">Tap a name, then move it to the other half.</p>') + (Object.keys(mv).length ? '<button class="btn ghost" data-trundo="' + esc(s.date) + '">Undo moves</button>' : '') + '<p class="note">Moves are just for planning on this phone. They don\u2019t change Spond.</p>' : '') + '</div>';
+      + (both ? (sel ? '<button class="btn" data-trmove="' + esc(s.date) + '">Move ' + esc(sel) + ' to the other half</button>' : '<p class="note">Tap a name, then move it to the other half.</p>') + (Object.keys(mv).length ? '<button class="btn ghost" data-trundo="' + esc(s.date) + '">Undo moves</button>' : '') + '<p class="note">Moves are just for planning on this phone. They don\u2019t change Spond.</p>' : '') + (window.FCBR ? window.FCBR.training(s.date) : '') + '</div>';
   };
   const rate = x => { const m = String(at[x] || '').match(/(\d+)\/(\d+)/); return m ? +m[1] / +m[2] : -1; };
   const att = k => ((T[k] || {}).players || []).map(x => x[0]).filter(n => at[n] != null).sort((a, b) => rate(b) - rate(a));
