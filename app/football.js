@@ -36,7 +36,7 @@ function matchday(t) {
   const kit = t === '7s' ? '' : '<div class="card"><h3>Kit this week</h3><p class="note">' + (K === true ? '1s in white, 2s in navy (swapped by hand).' : K === false ? 'Normal: 1s navy, 2s white (set by hand).' : 'Worked out from the opponent\u2019s colours.') + '</p><div class="chips">' + [['auto', 'Automatic'], ['normal', '1s navy'], ['swap', '1s white']].map(([k, n]) => '<button class="chipb' + ((K === null && k === 'auto') || (K === false && k === 'normal') || (K === true && k === 'swap') ? ' on' : '') + '" data-kit="' + k + '">' + n + '</button>').join('') + '</div></div>';
   const sq = squad(t), US = '<div class="card"><h3>Us this season</h3>', u = sq.indexOf(US);
   const rem = window.FCBR ? window.FCBR.game(t) : '';
-  return hero + det + avail + (rem ? '<div class="card"><h3>Spond reminder</h3>' + rem + '</div>' : '') + (u < 0 ? sq : sq.slice(0, u)) + attn + kit + (u < 0 ? '' : sq.slice(u));
+  return hero + (t === '2s' && window.FCBFX ? window.FCBFX.box() : '') + det + avail + (rem ? '<div class="card"><h3>Spond reminder</h3>' + rem + '</div>' : '') + (u < 0 ? sq : sq.slice(0, u)) + attn + kit + (u < 0 ? '' : sq.slice(u));
 }
 
 /* Squad: tap to pick, save, then copy the WhatsApp message */
