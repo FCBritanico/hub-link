@@ -208,6 +208,16 @@ main>.row2{display:grid}
 
 /* 30 Dec: pitches bigger on the laptop (Neil), dense phone mode undone there; one-team pitches keep a real pitch shape */
 @media(min-width:1024px){.card:has(.pitch){column-span:all;break-inside:avoid}.pitch .ph,.pitch.dn .ph{min-height:300px;padding:18px 20px}.pitch .ph h4,.pitch.dn .ph h4{margin:24px 0 10px;font-size:17px}.pitch .ppl,.pitch.dn .ppl{gap:8px}.pitch .pk,.pitch.dn .pk{font-size:15px;padding:8px 13px;min-height:40px;gap:6px}.pitch.dn .pk:before{display:block}.pitch .pn,.pitch.dn .pn{font-size:13px;margin-top:10px}.pitch:has(> :only-child){max-width:600px;margin-left:auto;margin-right:auto;aspect-ratio:1/1}.pitch.pitch:has(> :only-child) > *.ph,.pitch:has(> :only-child) > *{min-height:0;display:flex;flex-direction:column;justify-content:center;padding-left:40px;padding-right:40px}.pitch:not(:has(> :only-child)){aspect-ratio:105/60}}
+
+/* 30 Dec: training laid out by position (Neil) */
+.plines{position:relative;display:flex;flex-direction:column;gap:6px}
+.ph2s .plines{flex-direction:column-reverse}
+.pline{display:flex;align-items:flex-start;gap:8px}
+.plb{flex:none;width:46px;padding-top:9px;font:600 11px Inter,sans-serif;color:#DDF3E4;letter-spacing:.02em}
+.ph .plines .ppl{flex:1;margin:0;justify-content:flex-start}
+.pitch.dn .plb{padding-top:5px}
+@media(min-width:720px){.ph1s .plines{flex-direction:row;margin-left:34px}.ph2s .plines{flex-direction:row-reverse;margin-right:34px}.plines{align-items:flex-start}.pline{flex:1;flex-direction:column;align-items:center;gap:6px;min-width:0}.plb{width:auto;padding:0}.ph .plines .ppl{flex-direction:column;align-items:center;justify-content:flex-start}.ph .plines .pk{max-width:100%}}
+@media(min-width:1024px){.pitch:not(:has(> :only-child)) > .ph{display:flex;flex-direction:column;justify-content:center}}
 </style>
 </head><body>
 <header class="top"><img src="crest.webp" alt="FC Británico crest"><b>FC Británico</b><button class="up" id="up" aria-label="Refresh"><i></i><span id="upt">Loading</span></button></header>

@@ -150,16 +150,21 @@ function training(t) {
   const dLong = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
   // The next sessions in Spond, whatever the week (Neil, 26 Dec). Pitch view for every session:
   // both teams on one pitch, half each, or one team on its half.
+  // Laid out by position (Neil, 30 Dec): keepers by the goal, then defenders, midfielders, forwards.
+  const PS = {}; ['1s', '2s'].forEach(k => ((T[k] || {}).players || []).forEach(x => { if (!PS[x[0]]) PS[x[0]] = x[1]; }));
+  const lines = (h, chip) => { if (!h.length) return ''; const { POS } = F(), AB = { Keeper: 'GK', Defender: 'DEF', Midfielder: 'MID', Forward: 'FWD' };
+    const g = POS.map(ps => [AB[ps], h.filter(n => PS[n] === ps)]).concat([['Other', h.filter(n => POS.indexOf(PS[n]) < 0)]]).filter(x => x[1].length);
+    return '<div class="plines">' + g.map(([lb, L]) => '<div class="pline"><span class="plb">' + L.length + ' ' + lb + '</span><div class="ppl">' + L.map(chip).join('') + '</div></div>').join('') + '</div>'; };
   const one = s => {
     const ks = ['1s', '2s'].filter(k => s.teams[k]), both = ks.length === 2, mv = trMoved[s.date] || {}, half = {};
     if (both) { const b1 = s.teams['1s'].yes, b2 = s.teams['2s'].yes; half['1s'] = b1.filter(n => !mv[n]).concat(b2.filter(n => mv[n])); half['2s'] = b2.filter(n => !mv[n]).concat(b1.filter(n => mv[n])); }
     else half[ks[0]] = s.teams[ks[0]].yes.slice();
     const sel = trSel && trSel.indexOf(s.date + '|') === 0 ? trSel.slice(11) : null;
     const col = k => { const x = s.teams[k], h = half[k];
-      return `<div class="ph phDK"DBOTH><h4>DK <small>DCOUNT</small></h4><div class="ppl">DPPL</div><p class="pn">DUN not answered, DNO can\u2019t</p></div>`
+      return `<div class="ph phDK"DBOTH><h4>DK <small>DCOUNT</small></h4>DPPL<p class="pn">DUN not answered, DNO can\u2019t</p></div>`
         .replace('DK', k).replace('DK', k).replace('DBOTH', both ? '' : ' style="border:0"')
         .replace('DCOUNT', h.length > TARGET ? h.length + ', ' + (h.length - TARGET) + ' over ' + TARGET : h.length + ' of ' + TARGET)
-        .replace('DPPL', h.map(n => '<button class="pk on' + (sel === n ? ' sel' : '') + (mv[n] ? ' mv' : '') + '" data-tr="' + esc(s.date + '|' + n) + '" title="' + esc(n) + '">' + esc(short(n)) + '</button>').join('') || '<p class="pn">Nobody yet</p>')
+        .replace('DPPL', lines(h, n => '<button class="pk on' + (sel === n ? ' sel' : '') + (mv[n] ? ' mv' : '') + '" data-tr="' + esc(s.date + '|' + n) + '" title="' + esc(n) + '">' + esc(short(n)) + '</button>') || '<p class="pn">Nobody yet</p>')
         .replace('DUN', x.un).replace('DNO', x.no); };
     const max = Math.max.apply(null, ks.map(k => half[k].length));
     const note = both ? '1s and 2s share the pitch, half each.' : ks[0] + ' training.';
