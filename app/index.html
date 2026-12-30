@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#F2F3F7,#0B1230);--card:light-dark(#fff,#141D42);--ink:light-dark(#14234B,#E8ECF6);--mut:light-dark(#5B6480,#9EA9CC);--line:light-dark(#E3E6EE,#243063);--navy:#14234B;--hero:light-dark(#14234B,#1C2D66);--yel:#F5C518;--red:#D7263D;--in:light-dark(#14234B,#AFC0EE);--wait:light-dark(#E2A400,#F5C518);--out:light-dark(#B8BECC,#4A5585);--soft:light-dark(#EEF0F6,#1B2654);--h:Montserrat,system-ui,sans-serif}
+:root{color-scheme:light dark;--bg:light-dark(#F2F3F7,#0B1230);--card:light-dark(#fff,#141D42);--ink:light-dark(#14234B,#E8ECF6);--mut:light-dark(#5B6480,#9EA9CC);--line:light-dark(#E3E6EE,#243063);--navy:#14234B;--hero:light-dark(#14234B,#1C2D66);--yel:#F5C518;--red:#D7263D;--in:light-dark(#2E8B47,#6FD08C);--wait:light-dark(#E2A400,#F5C518);--out:light-dark(#B8BECC,#4A5585);--soft:light-dark(#EEF0F6,#1B2654);--h:Montserrat,system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
@@ -205,6 +205,9 @@ main>.row2{display:grid}
 .ft i.nt{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:var(--soft);font:600 10px var(--b,inherit);font-style:normal;color:var(--mut);cursor:help}
 }
 .rem{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.rem p{margin:4px 0}h3+.rem{border-top:0;margin-top:0;padding-top:0}.rem .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+
+/* 30 Dec: pitches bigger on the laptop (Neil), dense phone mode undone there; one-team pitches keep a real pitch shape */
+@media(min-width:1024px){.card:has(.pitch){column-span:all;break-inside:avoid}.pitch .ph,.pitch.dn .ph{min-height:300px;padding:18px 20px}.pitch .ph h4,.pitch.dn .ph h4{margin:24px 0 10px;font-size:17px}.pitch .ppl,.pitch.dn .ppl{gap:8px}.pitch .pk,.pitch.dn .pk{font-size:15px;padding:8px 13px;min-height:40px;gap:6px}.pitch.dn .pk:before{display:block}.pitch .pn,.pitch.dn .pn{font-size:13px;margin-top:10px}.pitch:has(> :only-child){max-width:600px;margin-left:auto;margin-right:auto;aspect-ratio:1/1}.pitch.pitch:has(> :only-child) > *.ph,.pitch:has(> :only-child) > *{min-height:0;display:flex;flex-direction:column;justify-content:center;padding-left:40px;padding-right:40px}.pitch:not(:has(> :only-child)){aspect-ratio:105/60}}
 </style>
 </head><body>
 <header class="top"><img src="crest.webp" alt="FC Británico crest"><b>FC Británico</b><button class="up" id="up" aria-label="Refresh"><i></i><span id="upt">Loading</span></button></header>

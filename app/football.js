@@ -40,17 +40,26 @@ function matchday(t) {
 }
 
 /* Squad: tap to pick, save, then copy the WhatsApp message */
+function squadPitch(t, P) {
+  // The picked squad on a pitch (Neil, 30 Dec): forwards at the top, keeper at the bottom. Never a starting line-up.
+  const { esc, POS } = F(); if (!pick.size) return '';
+  const rows = POS.map(ps => P.filter(x => x[1] === ps && pick.has(x[0])).map(x => x[0])).reverse();
+  return '<div class="card"><h3>The squad</h3><div class="pitch"><div style="position:relative;flex:1;padding:18px 10px">' + rows.map(L => L.length ? '<div class="ppl" style="justify-content:center;margin:12px 0">' + L.map(n => '<span class="pk on">' + esc(n) + '</span>').join('') + '</div>' : '').join('') + '</div></div><p class="note">Forwards at the top, keeper at the bottom. Tap names below to change it, then save.</p></div>';
+}
 function squad(t) {
   const { D, esc, POS, POSN, COL } = F(), T = (D.snap.teams || {})[t] || { players: [] }, P = T.players || [];
   if (pickTeam !== t || !pick) { pickTeam = t; const saved = ((D.snap.picks || {})[t] || {}).names; pick = new Set(saved ? saved.split(', ') : []); }
   const want = SIZE[t], n = pick.size;
   const byPos = POS.map(ps => [ps, P.filter(x => x[1] === ps)]).filter(x => x[1].length);
   const us = (D.snap.stats || {}).us;
-  return `<div class="card"><h3>Pick the squad</h3><p class="note">Tap players to put them in the squad. Green are available, grey haven't said or are out.</p>
+  return `<div class="card"><h3>Pick the squad</h3><p class="note">Tap players to put them in the squad. Green are available, yellow haven't answered, grey are out.</p>
     <div class="big" style="font-size:34px">${n} <small>of ${want} picked</small></div>
     ${POS.map(ps => { const k = P.filter(x => x[1] === ps && pick.has(x[0])).length; return k ? `<span class="p" style="--c:var(--in)">${k} ${(k === 1 ? ps : POSN[ps]).toLowerCase()}</span> ` : ''; }).join('')}</div>
+  ${squadPitch(t, P)}
   ${byPos.map(([ps, L]) => `<div class="card"><h3>${POSN[ps]}</h3><div class="ppl">${L.sort((x, y) => 'APNU'.indexOf(x[2]) - 'APNU'.indexOf(y[2])).map(x => `<button class="pk${pick.has(x[0]) ? ' on' : ''} ${x[2]}" data-pk="${esc(x[0])}" style="--c:${COL[x[2]]}">${esc(x[0])}</button>`).join('')}</div></div>`).join('')}
-  <button class="btn" id="psave">Save the squad</button><a class="btn" id="pwa" href="https://wa.me/?text=${encodeURIComponent(waMsg(t))}" target="_blank" rel="noopener">Send to the WhatsApp group</a><p class="note">Opens WhatsApp with the message ready. Pick the team group and press send. <button class="linkb" id="pcopy">Copy it instead</button></p><p class="note" id="pmsg2"></p><button class="btn ghost" id="ppack" data-t="${t}">Match pack PDF</button><p class="note" id="ppmsg">Puts the latest match pack on your phone, ready to share in the WhatsApp group straight after the squad message.</p>
+  <button class="btn" id="psave">Save the squad</button><p class="note" id="pmsg2"></p>
+  <div class="card"><h3>Squad message</h3><p class="note">Copy it and paste it into the team's WhatsApp group.</p><textarea id="pmsg" readonly rows="11" style="width:100%;box-sizing:border-box;font:14px/1.45 Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:12px;background:transparent;color:inherit;resize:vertical">${esc(waMsg(t))}</textarea><button class="btn" id="pcopy">Copy the message</button></div>
+  ${t === '1s' ? `<button class="btn ghost" id="ppack" data-t="${t}">Match pack PDF</button><p class="note" id="ppmsg">Puts the latest match pack on your phone, ready to share in the WhatsApp group straight after the squad message.</p>` : ''}
   ${t === '1s' && us ? `<div class="card"><h3>Us this season</h3><dl class="meta"><dt>League</dt><dd>${esc(us.pos)}, ${esc(us.pts)} pts (${esc(us.record)})</dd><dt>Goals</dt><dd>${esc(us.gf)} for, ${esc(us.ga)} against</dd><dt>Clean sheets</dt><dd>${esc(us.cs)}</dd></dl>
     ${(us.results || []).slice(-5).reverse().map(x => `<div class="ln"><span>${esc(x[1])} ${esc(x[2])}<small>${esc(x[0])}${x[5] ? ' · ' + esc(x[5]) : ''}</small></span><b>${esc(x[3])}</b></div>`).join('')}<p class="note">${esc(us.asOf || '')}</p></div>` : ''}`;
 }
@@ -197,9 +206,9 @@ function wire(r) {
   const { act, toast, render, $, store } = F(), t = r.t;
   document.querySelectorAll('[data-kit]').forEach(b => b.addEventListener('click', async () => { b.textContent = '…'; try { await act('setKitChoice', [{ auto: null, normal: false, swap: true }[b.dataset.kit]]); } catch (e) { toast(e.message); } render(); }));
   document.querySelectorAll('[data-pk]').forEach(b => b.addEventListener('click', () => { const n = b.dataset.pk; pick.has(n) ? pick.delete(n) : pick.add(n); render(); }));
-  const ps = $('#psave'); if (ps) ps.addEventListener('click', async () => { const m = $('#pmsg2'); m.textContent = 'Saving…'; try { const { D, POS } = F(); const P = ((D.snap.teams || {})[t] || {}).players || []; const names = POS.flatMap(p => P.filter(x => x[1] === p && pick.has(x[0])).map(x => x[0])); await act('savePick', [t, names]); pick = null; toast('Squad saved'); render(); } catch (e) { m.textContent = 'Not saved: ' + e.message; } });
+  const ps = $('#psave'); if (ps) ps.addEventListener('click', async () => { const m = $('#pmsg2'); m.textContent = 'Saving… this takes a few seconds.'; ps.disabled = true; try { const { D, POS } = F(); const P = ((D.snap.teams || {})[t] || {}).players || []; const names = POS.flatMap(p => P.filter(x => x[1] === p && pick.has(x[0])).map(x => x[0])); await act('savePick', [t, names]); pick = null; toast('Squad saved'); render(); } catch (e) { ps.disabled = false; m.textContent = 'Not saved: ' + e.message; } });
   const pp = $('#ppack'); if (pp) pp.addEventListener('click', () => packTap(pp));
-  const pw = $('#pcopy'); if (pw) pw.addEventListener('click', async () => { const txt = waMsg(t); try { await navigator.clipboard.writeText(txt); toast('Copied. Paste it into the WhatsApp group.'); } catch (e) { $('#pmsg2').textContent = txt; } });
+  const pw = $('#pcopy'); if (pw) pw.addEventListener('click', async () => { const ta = $('#pmsg'); try { await navigator.clipboard.writeText(ta.value); toast('Copied. Paste it into the WhatsApp group.'); } catch (e) { ta.select(); try { document.execCommand('copy'); toast('Copied'); } catch (e2) { toast('Select the text and copy it'); } } });
   document.querySelectorAll('[data-tr]').forEach(b => b.addEventListener('click', () => { trSel = trSel === b.dataset.tr ? null : b.dataset.tr; render(); }));
   document.querySelectorAll('[data-trmove]').forEach(b => b.addEventListener('click', () => { const d = b.dataset.trmove, n = trSel.slice(11), m = trMoved[d] = trMoved[d] || {}; if (m[n]) delete m[n]; else m[n] = 1; trSel = null; render(); }));
   document.querySelectorAll('[data-trundo]').forEach(b => b.addEventListener('click', () => { delete trMoved[b.dataset.trundo]; trSel = null; render(); }));

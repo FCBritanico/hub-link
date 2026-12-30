@@ -426,7 +426,21 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && D 
 setInterval(stamp, 30000);
 if (D) render();
 load();
-if ('serviceWorker' in navigator && !DEMO && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// New version (Neil, 30 Dec): when a new release has been saved on this device, offer a one-tap refresh
+// instead of needing the app closed and opened again. Checks for a release whenever the app comes back to the front.
+function newVersion() {
+  if (document.getElementById('nv')) return;
+  const b = document.createElement('button'); b.id = 'nv'; b.type = 'button'; b.textContent = 'New version ready. Tap to refresh';
+  b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:99;background:#F5C518;color:#14234B;border:0;border-radius:999px;padding:12px 18px;font:600 14px Inter,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:nowrap';
+  b.addEventListener('click', () => location.reload());
+  document.body.appendChild(b);
+}
+if ('serviceWorker' in navigator && !DEMO && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then(reg => {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) newVersion(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  setInterval(() => reg.update().catch(() => {}), 30 * 60000);
+}).catch(() => {});
 }
 
 // On the sample page, say so and link to the real hub
