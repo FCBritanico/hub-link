@@ -39,38 +39,87 @@ function matchday(t) {
   return hero + (t === '2s' && window.FCBFX ? window.FCBFX.box() : '') + det + avail + (rem ? '<div class="card"><h3>Spond reminder</h3>' + rem + '</div>' : '') + (u < 0 ? sq : sq.slice(0, u)) + attn + kit + (u < 0 ? '' : sq.slice(u));
 }
 
-/* Squad: tap to pick, save, then copy the WhatsApp message */
-function squadPitch(t, P) {
-  // Neil, 30 Dec: who is available this weekend, laid out by position on a pitch, with the picked squad in navy.
-  // Forwards at the top, keepers at the bottom. Never a starting line-up.
-  const { D, esc, POS } = F(), AB = { Keeper: 'GK', Defender: 'DEF', Midfielder: 'MID', Forward: 'FWD' };
-  const L = P.filter(x => x[2] === 'A' || pick.has(x[0]));
-  if (!L.length) return '<div class="card"><h3>Available this weekend</h3><p class="note">Nobody has said yes yet.</p></div>';
-  const rows = POS.map(ps => [ps, L.filter(x => x[1] === ps)]).filter(r => r[1].length).reverse();
-  const saved = ((D.snap.picks || {})[t] || {}).names, sv = saved ? saved.split(', ') : [];
-  const same = sv.length === pick.size && sv.every(n => pick.has(n));
-  const head = pick.size ? 'The squad' : 'Available this weekend';
-  const sub = L.filter(x => x[2] === 'A').length + ' available' + (pick.size ? ', ' + pick.size + ' in the squad' + (same ? ' (saved)' : ' (not saved yet)') : '');
-  return '<div class="card"><h3>' + head + '</h3><p class="note">' + sub + '</p><div class="pitch mdp"><div class="mdpi">'
-    + rows.map(([ps, R]) => '<div class="mdl"><span class="plb">' + R.length + ' ' + AB[ps] + '</span><div class="ppl">' + R.map(x => '<button class="pk' + (pick.has(x[0]) ? ' in' : '') + '" data-pk="' + esc(x[0]) + '">' + esc(x[0]) + '</button>').join('') + '</div></div>').join('')
-    + '</div></div><p class="note">' + (pick.size ? 'Navy are in the squad, white are available but not picked. ' : '') + 'Tap a name to put them in the squad or take them out.</p></div>';
+/* Squad planning, closer to the old hub page (Neil, 31 Dec): colour-coded list with ticks, a formation pitch with a bench,
+   position cover, still to answer, then the squad message. The line-up on the pitch is only for planning on this device. */
+const FORMS = {
+  11: { '4-3-3': [['LW', 'ST', 'RW'], ['CM', 'CM', 'CM'], ['LB', 'CB', 'CB', 'RB']], '4-4-2': [['ST', 'ST'], ['LM', 'CM', 'CM', 'RM'], ['LB', 'CB', 'CB', 'RB']], '3-5-2': [['ST', 'ST'], ['LM', 'CM', 'CM', 'CM', 'RM'], ['CB', 'CB', 'CB']] },
+  7: { '2-3-1': [['ST'], ['LM', 'CM', 'RM'], ['CB', 'CB']], '3-2-1': [['ST'], ['CM', 'CM'], ['LB', 'CB', 'RB']] }
+};
+const COVER = { 11: { Keeper: 1, Defender: 5, Midfielder: 5, Forward: 3 }, 7: { Keeper: 1, Defender: 3, Midfielder: 4, Forward: 2 } };
+const STN = { A: 'Available', P: 'Yet to confirm', U: 'Unavailable', N: 'Not in Spond event' };
+let mdSel = null;
+const mdKey = t => 'fcb_xi_' + t;
+const mdGet = t => { try { return JSON.parse(localStorage.getItem(mdKey(t))) || {}; } catch (e) { return {}; } };
+const mdSet = (t, x) => { try { localStorage.setItem(mdKey(t), JSON.stringify(x)); } catch (e) {} };
+const mdSize = t => t === '7s' ? 7 : 11;
+function mdState(t) {
+  const x = mdGet(t), fs = Object.keys(FORMS[mdSize(t)]);
+  if (!x.form || fs.indexOf(x.form) < 0) x.form = fs[0];
+  x.place = x.place || {}; x.place[x.form] = x.place[x.form] || {};
+  return x;
 }
 function squad(t) {
-  const { D, esc, POS, POSN, COL } = F(), T = (D.snap.teams || {})[t] || { players: [] }, P = T.players || [];
-  if (pickTeam !== t || !pick) { pickTeam = t; const saved = ((D.snap.picks || {})[t] || {}).names; pick = new Set(saved ? saved.split(', ') : []); }
-  const want = SIZE[t], n = pick.size;
-  const byPos = POS.map(ps => [ps, P.filter(x => x[1] === ps)]).filter(x => x[1].length);
+  const { D, esc, POS } = F(), T = (D.snap.teams || {})[t] || { players: [] }, P = T.players || [];
+  const AB = { Keeper: 'GK', Defender: 'DEF', Midfielder: 'MID', Forward: 'FWD' };
+  const saved = ((D.snap.picks || {})[t] || {}).names;
+  // Everyone available starts in the squad, as on the old page; a saved squad wins.
+  if (pickTeam !== t || !pick) { pickTeam = t; pick = new Set(saved ? saved.split(', ') : P.filter(x => x[2] === 'A').map(x => x[0])); }
+  const sv = saved ? saved.split(', ') : [], same = !!saved && sv.length === pick.size && sv.every(n => pick.has(n));
+  const st = mdState(t), pl = st.place[st.form];
+  Object.keys(pl).forEach(k => { if (!pick.has(pl[k])) delete pl[k]; });
+  const where = {}; Object.keys(pl).forEach(k => where[pl[k]] = k);
+  const short = n => { const w = String(n).trim().split(/\s+/); return w.length > 1 ? w[0] + ' ' + w[w.length - 1][0] : n; };
+  const cnt = s => P.filter(x => x[2] === s).length;
+  const spot = (id, role) => { const n = pl[id]; return '<button class="mds' + (n ? ' full' : '') + (n && mdSel === n ? ' sel' : '') + '" data-spot="' + id + '"' + (n ? ' draggable="true" data-drag="' + esc(n) + '"' : '') + '><i>' + (n ? esc(short(n)) : role) + '</i><b>' + (n ? role : 'Empty') + '</b></button>'; };
+  const rows = FORMS[mdSize(t)][st.form];
+  const nSub = t === '7s' ? 5 : 7;
+  const pitch = '<div class="mdpt">' + rows.map((r, i) => '<div class="mdr">' + r.map((role, j) => spot('r' + i + 'c' + j, role)).join('') + '</div>').join('') + '<div class="mdr">' + spot('gk', 'GK') + '</div></div>';
+  const bench = '<div class="mdb"><h4>Bench</h4><div class="mdbs">' + Array.from({ length: nSub }, (_, i) => { const n = pl['b' + i]; return '<button class="mdsub' + (n ? ' full' : '') + (n && mdSel === n ? ' sel' : '') + '" data-spot="b' + i + '"' + (n ? ' draggable="true" data-drag="' + esc(n) + '"' : '') + '>' + (n ? esc(short(n)) : 'Sub ' + (i + 1)) + '</button>'; }).join('') + '</div></div>';
+  const order = P.slice().sort((x, y) => 'APUN'.indexOf(x[2]) - 'APUN'.indexOf(y[2]) || POS.indexOf(x[1]) - POS.indexOf(y[1]));
+  const list = '<div class="card mdlist"><p class="note">' + (window.matchMedia && matchMedia('(pointer:fine)').matches ? 'Drag a player onto the pitch, or tap them, then tap a spot. ' : 'Tap a player, then tap a spot on the pitch. ') + 'Everyone available starts in the squad. Untick anyone you are leaving out.</p>'
+    + order.map(x => '<div class="mdrow"><button class="mdtick' + (pick.has(x[0]) ? ' on' : '') + '" data-tick="' + esc(x[0]) + '" aria-label="In the squad">' + (pick.has(x[0]) ? '\u2713' : '') + '</button><button class="mdbar s' + x[2] + (mdSel === x[0] ? ' sel' : '') + '" data-sel="' + esc(x[0]) + '" draggable="true" data-drag="' + esc(x[0]) + '"><span class="mdn">' + esc(x[0]) + '</span><span class="mdp2">' + (AB[x[1]] || '') + '</span><span class="mdst">' + (where[x[0]] ? (where[x[0]][0] === 'b' ? 'Bench' : 'On the pitch') : STN[x[2]] || '') + '</span></button></div>').join('') + '</div>';
+  const placed = Object.keys(pl).length;
+  const selBar = mdSel ? '<div class="mdselbar">' + esc(mdSel) + ' selected. Tap a spot' + (where[mdSel] ? ', or <button class="linkb" id="mdoff">take them off</button>' : '') + '. <button class="linkb" id="mdcancel">Cancel</button></div>' : '';
+  const cover = COVER[mdSize(t)];
+  const coverCard = '<div class="card"><h3>Position cover</h3>' + POS.map(ps => { const k = P.filter(x => x[1] === ps && pick.has(x[0])).length, need = cover[ps]; return '<div class="ln"><span>' + ({ Keeper: 'Keepers', Defender: 'Defenders', Midfielder: 'Midfielders', Forward: 'Forwards' })[ps] + '</span><b class="' + (k >= need ? 'cok' : 'cshort') + '">' + k + ' of ' + need + ' \u00b7 ' + (k >= need ? 'OK' : 'Short') + '</b></div>'; }).join('') + '</div>';
+  const todo = P.filter(x => x[2] === 'P');
+  const todoCard = '<div class="card"><h3>Still to answer <span class="cnt">' + todo.length + '</span></h3>' + (todo.length ? todo.map(x => '<div class="ln"><span>' + esc(x[0]) + '<small>No answer in Spond</small></span><button class="btn ghost sm" data-remind="' + esc(x[0]) + '">Copy reminder</button></div>').join('') : '<p class="note">Everyone has answered.</p>') + '</div>';
   const us = (D.snap.stats || {}).us;
-  return `<div class="card"><h3>Pick the squad</h3><p class="note">Tap players to put them in the squad. Green are available, yellow haven't answered, grey are out.</p>
-    <div class="big" style="font-size:34px">${n} <small>of ${want} picked</small></div>
-    ${POS.map(ps => { const k = P.filter(x => x[1] === ps && pick.has(x[0])).length; return k ? `<span class="p" style="--c:var(--in)">${k} ${(k === 1 ? ps : POSN[ps]).toLowerCase()}</span> ` : ''; }).join('')}</div>
-  ${squadPitch(t, P)}
-  ${byPos.map(([ps, L]) => `<div class="card"><h3>${POSN[ps]}</h3><div class="ppl">${L.sort((x, y) => 'APNU'.indexOf(x[2]) - 'APNU'.indexOf(y[2])).map(x => `<button class="pk${pick.has(x[0]) ? ' on' : ''} ${x[2]}" data-pk="${esc(x[0])}" style="--c:${COL[x[2]]}">${esc(x[0])}</button>`).join('')}</div></div>`).join('')}
-  <button class="btn" id="psave">Save the squad</button><p class="note" id="pmsg2"></p>
-  <div class="card"><h3>Squad message</h3><p class="note">Copy it and paste it into the team's WhatsApp group.</p><textarea id="pmsg" readonly rows="11" style="width:100%;box-sizing:border-box;font:14px/1.45 Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:12px;background:transparent;color:inherit;resize:vertical">${esc(waMsg(t))}</textarea><button class="btn" id="pcopy">Copy the message</button></div>
-  ${t === '1s' ? `<button class="btn ghost" id="ppack" data-t="${t}">Match pack PDF</button><p class="note" id="ppmsg">Puts the latest match pack on your phone, ready to share in the WhatsApp group straight after the squad message.</p>` : ''}
-  ${t === '1s' && us ? `<div class="card"><h3>Us this season</h3><dl class="meta"><dt>League</dt><dd>${esc(us.pos)}, ${esc(us.pts)} pts (${esc(us.record)})</dd><dt>Goals</dt><dd>${esc(us.gf)} for, ${esc(us.ga)} against</dd><dt>Clean sheets</dt><dd>${esc(us.cs)}</dd></dl>
-    ${(us.results || []).slice(-5).reverse().map(x => `<div class="ln"><span>${esc(x[1])} ${esc(x[2])}<small>${esc(x[0])}${x[5] ? ' · ' + esc(x[5]) : ''}</small></span><b>${esc(x[3])}</b></div>`).join('')}<p class="note">${esc(us.asOf || '')}</p></div>` : ''}`;
+  return '<div class="mdg"><div class="card mdhd"><div class="mdtop"><b>' + pick.size + ' in squad \u00b7 ' + placed + ' placed</b><span class="note">' + cnt('A') + ' in \u00b7 ' + cnt('P') + ' to confirm \u00b7 ' + (cnt('U') + cnt('N')) + ' out</span></div>'
+    + '<div class="chips">' + Object.keys(FORMS[mdSize(t)]).map(f => '<button class="chipb' + (f === st.form ? ' on' : '') + '" data-form="' + f + '">' + f + '</button>').join('') + '<button class="chipb" id="mdclear">Clear</button></div>'
+    + selBar + '<div class="pitch mdpitch">' + pitch + '</div>' + bench + '</div>' + list + '</div>'
+    + '<button class="btn" id="psave">' + (same ? 'Squad saved. Save again' : 'Save the squad') + '</button><p class="note" id="pmsg2">' + (same ? 'Saved: ' + sv.length + ' players.' : saved ? 'Changed since it was saved.' : '') + '</p>'
+    + '<div class="card"><h3>Share in WhatsApp</h3><p class="note">Copy it and paste it into the team\u2019s WhatsApp group.</p><textarea id="pmsg" readonly rows="12" style="width:100%;box-sizing:border-box;font:14px/1.45 Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:12px;background:transparent;color:inherit;resize:vertical">' + esc(waMsg(t)) + '</textarea><button class="btn" id="pcopy">Copy for WhatsApp</button></div>'
+    + coverCard + todoCard
+    + (t === '1s' ? '<button class="btn ghost" id="ppack" data-t="' + t + '">Match pack PDF</button><p class="note" id="ppmsg">Puts the latest match pack on your phone, ready to share in the WhatsApp group straight after the squad message.</p>' : '')
+    + (t === '1s' && us ? '<div class="card"><h3>Us this season</h3><dl class="meta"><dt>League</dt><dd>' + esc(us.pos) + ', ' + esc(us.pts) + ' pts (' + esc(us.record) + ')</dd><dt>Goals</dt><dd>' + esc(us.gf) + ' for, ' + esc(us.ga) + ' against</dd><dt>Clean sheets</dt><dd>' + esc(us.cs) + '</dd></dl>'
+      + (us.results || []).slice(-5).reverse().map(x => '<div class="ln"><span>' + esc(x[1]) + ' ' + esc(x[2]) + '<small>' + esc(x[0]) + (x[5] ? ' \u00b7 ' + esc(x[5]) : '') + '</small></span><b>' + esc(x[3]) + '</b></div>').join('') + '<p class="note">' + esc(us.asOf || '') + '</p></div>' : '');
+}
+function mdPut(t, n, id) {
+  const st = mdState(t), pl = st.place[st.form];
+  const from = Object.keys(pl).find(k => pl[k] === n), there = pl[id];
+  if (from) delete pl[from];
+  if (there && there !== n) { if (from) pl[from] = there; }
+  pl[id] = n; pick.add(n); mdSet(t, st);
+}
+function mdWire(t, render) {
+  const { toast, $ } = F();
+  const q = s => document.querySelectorAll(s);
+  q('[data-tick]').forEach(b => b.addEventListener('click', () => { const n = b.dataset.tick; if (pick.has(n)) { pick.delete(n); const st = mdState(t); Object.keys(st.place).forEach(f => Object.keys(st.place[f]).forEach(k => { if (st.place[f][k] === n) delete st.place[f][k]; })); mdSet(t, st); } else pick.add(n); render(); }));
+  q('[data-sel]').forEach(b => b.addEventListener('click', () => { mdSel = mdSel === b.dataset.sel ? null : b.dataset.sel; render(); }));
+  q('[data-spot]').forEach(b => b.addEventListener('click', () => { const st = mdState(t), n = st.place[st.form][b.dataset.spot];
+    if (mdSel) { mdPut(t, mdSel, b.dataset.spot); mdSel = null; } else if (n) mdSel = n; render(); }));
+  q('[data-form]').forEach(b => b.addEventListener('click', () => { const st = mdState(t); st.form = b.dataset.form; mdSet(t, st); mdSel = null; render(); }));
+  const cl = $('#mdclear'); if (cl) cl.addEventListener('click', () => { const st = mdState(t); st.place[st.form] = {}; mdSet(t, st); mdSel = null; render(); });
+  const off = $('#mdoff'); if (off) off.addEventListener('click', () => { const st = mdState(t), pl = st.place[st.form]; Object.keys(pl).forEach(k => { if (pl[k] === mdSel) delete pl[k]; }); mdSet(t, st); mdSel = null; render(); });
+  const cc = $('#mdcancel'); if (cc) cc.addEventListener('click', () => { mdSel = null; render(); });
+  q('[data-drag]').forEach(b => b.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', b.dataset.drag); e.dataTransfer.effectAllowed = 'move'; }));
+  q('[data-spot]').forEach(b => { b.addEventListener('dragover', e => { e.preventDefault(); b.classList.add('over'); }); b.addEventListener('dragleave', () => b.classList.remove('over'));
+    b.addEventListener('drop', e => { e.preventDefault(); const n = e.dataTransfer.getData('text/plain'); if (n) { mdPut(t, n, b.dataset.spot); mdSel = null; render(); } }); });
+  q('[data-remind]').forEach(b => b.addEventListener('click', async () => { const { D } = F(), T = (D.snap.teams || {})[t] || {}, n = b.dataset.remind, first = n.split(' ')[0];
+    const opp = String(T.opponent || '').replace(/\s*\((h|a)\)$/, '');
+    const txt = 'Hi ' + first + ', are you available for the ' + t + ' game v ' + opp + (T.when ? ', ' + T.when : '') + '? Please answer in Spond so we can pick the squad. Thanks';
+    try { await navigator.clipboard.writeText(txt); toast('Reminder copied for ' + first); } catch (e) { toast(txt); } }));
 }
 function waMsg(t) {
   const { D, POS, POSN } = F(), T = (D.snap.teams || {})[t] || {}, P = T.players || [];
@@ -216,6 +265,7 @@ function wire(r) {
   document.querySelectorAll('[data-kit]').forEach(b => b.addEventListener('click', async () => { b.textContent = '…'; try { await act('setKitChoice', [{ auto: null, normal: false, swap: true }[b.dataset.kit]]); } catch (e) { toast(e.message); } render(); }));
   document.querySelectorAll('[data-pk]').forEach(b => b.addEventListener('click', () => { const n = b.dataset.pk; pick.has(n) ? pick.delete(n) : pick.add(n); render(); }));
   const ps = $('#psave'); if (ps) ps.addEventListener('click', async () => { const m = $('#pmsg2'); m.textContent = 'Saving… this takes a few seconds.'; ps.disabled = true; try { const { D, POS } = F(); const P = ((D.snap.teams || {})[t] || {}).players || []; const names = POS.flatMap(p => P.filter(x => x[1] === p && pick.has(x[0])).map(x => x[0])); await act('savePick', [t, names]); pick = null; toast('Squad saved'); render(); } catch (e) { ps.disabled = false; m.textContent = 'Not saved: ' + e.message; } });
+  if (document.querySelector('.mdg')) mdWire(t, render);
   const pp = $('#ppack'); if (pp) pp.addEventListener('click', () => packTap(pp));
   const pw = $('#pcopy'); if (pw) pw.addEventListener('click', async () => { const ta = $('#pmsg'); try { await navigator.clipboard.writeText(ta.value); toast('Copied. Paste it into the WhatsApp group.'); } catch (e) { ta.select(); try { document.execCommand('copy'); toast('Copied'); } catch (e2) { toast('Select the text and copy it'); } } });
   document.querySelectorAll('[data-tr]').forEach(b => b.addEventListener('click', () => { trSel = trSel === b.dataset.tr ? null : b.dataset.tr; render(); }));

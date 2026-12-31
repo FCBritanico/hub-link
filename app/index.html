@@ -216,6 +216,42 @@ main>.row2{display:grid}
 .mdp .ppl{justify-content:center;gap:6px}
 .mdp .pk{--c:var(--in);background:#fff;color:#14234B}
 .mdp .pk.in{background:#14234B;color:#fff}
+
+/* 31 Dec: Matchday squad planning, like the old hub page (Neil) */
+.mdg{display:flex;flex-direction:column;gap:12px;column-span:all;break-inside:avoid}
+.mdtop{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.mdselbar{margin:8px 0;padding:8px 12px;border-radius:12px;background:#FFF5CC;color:#14234B;font-size:14px}
+.mdpitch{display:block;position:relative;aspect-ratio:68/100;max-width:560px;margin:10px auto;background:repeating-linear-gradient(0deg,#2E8B47 0 44px,#349A50 44px 88px)}
+.mdpitch:before{content:"";position:absolute;left:22%;right:22%;top:0;height:15%;border:2px solid rgba(255,255,255,.7);border-top:0}
+.mdpitch:after{content:"";position:absolute;left:22%;right:22%;bottom:0;height:15%;border:2px solid rgba(255,255,255,.7);border-bottom:0}
+.mdpt{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-around;padding:4% 2%;background:linear-gradient(rgba(255,255,255,.7),rgba(255,255,255,.7)) center/100% 2px no-repeat,radial-gradient(circle at 50% 50%,transparent 13%,rgba(255,255,255,.7) 13.2%,rgba(255,255,255,.7) 13.8%,transparent 14%)}
+.mdr{position:relative;z-index:1;display:flex;justify-content:space-around;align-items:center}
+.mds{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:0;color:#fff;cursor:pointer;min-width:0}
+.mds i{font-style:normal;width:46px;height:46px;border-radius:50%;border:2px dashed rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;font:700 11px Inter,sans-serif;text-align:center;line-height:1.1;overflow:hidden}
+.mds b{font:600 10px Inter,sans-serif;background:rgba(0,0,0,.35);border-radius:6px;padding:1px 6px}
+.mds.full i{border:2px solid #fff;background:#14234B;font-size:10px}
+.mds.sel i,.mdsub.sel{outline:3px solid #F5C518;outline-offset:2px}
+.mds.over i,.mdsub.over{background:#F5C518;color:#14234B}
+.mdb h4{margin:6px 0}
+.mdbs{display:flex;flex-wrap:wrap;gap:8px}
+.mdsub{min-width:84px;min-height:38px;border:2px dashed var(--line);border-radius:10px;background:transparent;color:var(--mut);font-size:13px;cursor:pointer}
+.mdsub.full{border:2px solid #14234B;background:#14234B;color:#fff}
+.mdlist .note{margin-top:0}
+.mdrow{display:flex;gap:8px;align-items:stretch;margin:5px 0}
+.mdtick{flex:none;width:34px;border-radius:8px;border:2px solid var(--line);background:transparent;color:#fff;font-size:16px;cursor:pointer}
+.mdtick.on{background:#14234B;border-color:#14234B}
+.mdbar{flex:1;display:flex;align-items:center;gap:8px;border:0;border-radius:8px;padding:8px 10px;font-size:14px;text-align:left;cursor:pointer;min-width:0;box-shadow:inset 4px 0 0 rgba(0,0,0,.18)}
+.mdbar.sA{background:#3E8A55;color:#fff}.mdbar.sP{background:#F0C454;color:#14234B}.mdbar.sU{background:#B5432F;color:#fff}.mdbar.sN{background:#DADDE6;color:#4A5585}
+.mdbar.sel{outline:3px solid #F5C518;outline-offset:1px}
+.mdn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.mdp2{font-size:11px;font-weight:700;opacity:.85}
+.mdst{font-size:12px;font-weight:600;white-space:nowrap}
+.cok{color:#2E8B47}.cshort{color:#B07A00}
+h3 .cnt{display:inline-block;min-width:22px;padding:1px 7px;border-radius:999px;background:#F5C518;color:#14234B;font:700 12px Inter,sans-serif;text-align:center;vertical-align:middle}
+.btn.sm{min-height:34px;padding:6px 12px;font-size:13px;width:auto;margin:0}
+@media(min-width:1024px){.mdg{display:grid;grid-template-columns:340px 1fr;align-items:start}.mdg .mdlist{grid-column:1;grid-row:1}.mdg .mdhd{grid-column:2;grid-row:1}.mds i{width:54px;height:54px;font-size:12px}.mds.full i{font-size:11px}}
+.pitch.mdpitch.mdpitch{display:block;aspect-ratio:68/100;max-width:480px;margin:10px auto}
+.pitch.mdpitch.mdpitch > .mdpt{display:flex;flex-direction:column;justify-content:space-around;padding:7% 2% 4%;min-height:0}
 </style>
 </head><body>
 <header class="top"><img src="crest.webp" alt="FC Británico crest"><b>FC Británico</b><button class="up" id="up" aria-label="Refresh"><i></i><span id="upt">Loading</span></button></header>
