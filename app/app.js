@@ -132,12 +132,23 @@ function home() {
     ['Tasks', myTasks.length ? (late ? '<i class="dot"></i>' : '') + myTasks.length + ' open for you' : 'Nothing for you', '#tasks'],
     ['Calendar', nextEv ? esc(nextEv.title) + ', ' + dShort(nextEv.date) : 'Games and events', '#calendar']];
   const wk = F.week || [];
-  // Trial (Neil, 18 Dec): every team with a game this week gets a card. Example cards fill empty teams for Neil only until he has seen it.
-  const EX = { '2s': ['2nd team', 'Example opponent (h)', 'Sun 20 Dec, 11:00', ['White', '#FFFFFF']], '7s': ['7s', 'Example opponent (a)', 'Thu 17 Dec, 21:15', ['Borrowed', 'transparent']] };
-  const games = (F.games || []).map(x => !x.empty ? x : /^Neil/.test(me) && EX[x.view] ? { view: x.view, team: EX[x.view][0], vs: EX[x.view][1], when: EX[x.view][2], kit: EX[x.view][3], ex: true } : null).filter(Boolean);
+  // Upcoming games (Neil, 31 Dec): the next game for each team, whatever the week. This week's game from Football first,
+  // otherwise the next one in the club calendar (Federation for the 1s, fixture list for the 2s, league site for the 7s).
+  const TN = { '1s': '1st team', '2s': '2nd team', '7s': '7s' }, td = todayIso();
+  const dWhen = (d, tm) => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + (tm && tm !== '00:00' ? ', ' + tm : '');
+  const games = ['1s', '2s', '7s'].map(t => {
+    const g = (F.games || []).find(x => x.view === t && !x.empty);
+    if (g) return g;
+    const T = (S.teams || {})[t] || {};
+    if (T.opponent && T.when && !/Not in Spond|confirm/i.test(T.when)) return { view: t, team: TN[t], vs: T.opponent, when: T.when, kit: typeof T.kit === 'string' ? [T.kit] : Array.isArray(T.kit) ? T.kit : null };
+    const e = evs.filter(x => x.kind === 'game' && x.date >= td && (x.team === t || String(x.title || '').indexOf(t + ' ') === 0)).sort((p, q) => (p.date + (p.time || '')).localeCompare(q.date + (q.time || '')))[0];
+    if (!e) return null;
+    const opp = String(e.title || '').replace(/^\w+\s+(v|at)\s+/, '');
+    return { view: t, team: TN[t], vs: opp + (e.home === false || /^\w+\s+at\s/.test(e.title || '') ? ' (a)' : ' (h)'), when: dWhen(e.date, e.time), kit: null };
+  }).filter(Boolean);
   return `<h1 class="hi">${greet()}${me ? ', ' + esc(me.split(' ')[0]) : ''}</h1>
   <p class="sub">${att ? att + ' thing' + (att > 1 ? 's' : '') + ' to look at this week.' : 'Nothing needs you right now.'}</p>
-  ${games.length ? `<h2 class="sec">This week's games</h2>${games.map(x => `<a class="hero${x.ex ? ' ex' : ''}" href="#football-${esc(x.view)}"><img src="crest.webp" alt="" width="40" height="40"><div class="t"><small>${esc(x.team)}${x.ex ? ' · example' : ''}</small><b>${esc(String(x.vs).replace(/\s*\((h|a)\)$/, ''))}</b><small>${/\(a\)$/.test(x.vs) ? 'Away' : 'Home'} · ${esc(x.kit ? x.kit[0] : '')} kit</small></div><div class="ko">${kickoff(x.when)}</div></a>`).join('')}` : ''}
+  ${games.length ? `<h2 class="sec">Upcoming games</h2>${games.map(x => `<a class="hero" href="#football-${esc(x.view)}"><img src="crest.webp" alt="" width="40" height="40"><div class="t"><small>${esc(x.team)}</small><b>${esc(String(x.vs).replace(/\s*\((h|a)\)$/, ''))}</b><small>${esc(String(x.when || '').split(',')[0])} · ${/\(a\)$/.test(x.vs) ? 'Away' : 'Home'}${x.kit && x.kit[0] ? ' · ' + esc(x.kit[0]) + ' kit' : ''}</small></div><div class="ko">${kickoff(x.when)}</div></a>`).join('')}` : ''}
   <div class="tiles">${tiles.map(([n, s, h]) => `<a class="tile" href="${h}"><b>${n}</b><span>${s}</span></a>`).join('')}</div>
   ${weekAhead()}
   ${pushCard()}
