@@ -36,7 +36,12 @@ function matchday(t) {
   const kit = t === '7s' ? '' : '<div class="card"><h3>Kit this week</h3><p class="note">' + (K === true ? '1s in white, 2s in navy (swapped by hand).' : K === false ? 'Normal: 1s navy, 2s white (set by hand).' : 'Worked out from the opponent\u2019s colours.') + '</p><div class="chips">' + [['auto', 'Automatic'], ['normal', '1s navy'], ['swap', '1s white']].map(([k, n]) => '<button class="chipb' + ((K === null && k === 'auto') || (K === false && k === 'normal') || (K === true && k === 'swap') ? ' on' : '') + '" data-kit="' + k + '">' + n + '</button>').join('') + '</div></div>';
   const sq = squad(t), US = '<div class="card"><h3>Us this season</h3>', u = sq.indexOf(US);
   const rem = window.FCBR ? window.FCBR.game(t) : '';
-  return hero + (t === '2s' && window.FCBFX ? window.FCBFX.box() : '') + det + avail + (rem ? '<div class="card"><h3>Spond reminder</h3>' + rem + '</div>' : '') + (u < 0 ? sq : sq.slice(0, u)) + attn + kit + (u < 0 ? '' : sq.slice(u));
+  let fx = t === '2s' && window.FCBFX ? window.FCBFX.box() : '';
+  // Neil, 31 Dec: same order as the 1s (next game, available, match details), and the league-message box kept small
+  // so the players and the pitch come up quickly. The full status and the players' message are dropped here.
+  if (fx.indexOf('<h3>Kick-off confirmed?</h3>') >= 0) fx = '<div class="card"><button class="btn ghost sm" data-fxopen>Paste the league message</button> <span class="note">when the league confirms the kick-off</span></div>';
+  else if (fx.indexOf('<h3>Kick-off confirmed</h3>') >= 0) fx = fx.replace(/<dl class="meta">[\s\S]*?<\/dl>/, '').replace(/<div class="tf"><label>Message for the players[\s\S]*?<button class="btn" data-fxcopy>Copy the message<\/button>/, '').replace('<button class="btn ghost" data-fxopen>', '<button class="btn ghost sm" data-fxopen>');
+  return hero + avail + det + fx + (u < 0 ? sq : sq.slice(0, u)) + (rem ? '<div class="card"><h3>Spond reminder</h3>' + rem + '</div>' : '') + attn + kit + (u < 0 ? '' : sq.slice(u));
 }
 
 /* Squad planning, closer to the old hub page (Neil, 31 Dec): colour-coded list with ticks, a formation pitch with a bench,
