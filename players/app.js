@@ -1,10 +1,10 @@
 // FC Británico player app. Shows its saved copy at once, saves answers on the phone first, then sends them.
 (() => {
 const KEY = 'fcb-players', $ = q => document.querySelector(q);
-const EMPTY = () => ({ s: '', email: '', data: null, q: [], team: '', draft: {}, dev: '', hide: 0 });
+const EMPTY = () => ({ s: '', email: '', data: null, q: [], team: '', draft: {}, dev: '', hide: 0, rep: {} });
 let S = EMPTY(); try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
-let tab = 'home', open = {}, more = 3, err = '', step = 'email', msg = '', busy = false, sending = false, offline = false, loading = false, last = 0, dirty = false, prompt = null, order = [], editing = '';
+let tab = 'home', open = {}, more = 3, err = '', step = 'email', msg = '', busy = false, sending = false, offline = false, loading = false, last = 0, dirty = false, prompt = null, order = [], editing = '', rid = '', pic = {};
 
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const link = u => /^https:\/\//.test(u || '') ? esc(u) : '';
@@ -16,6 +16,7 @@ const span = a => a.from === a.to ? day(a.from) : `${day(a.from)} to ${day(a.to)
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
 const monday = d => plus(d, -((utc(d).getUTCDay() + 6) % 7));
 const id = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('');
+const side = e => e.team || V.me.team;
 const time = e => e.time || (e.kind === 'game' ? 'To be confirmed' : '');
 const meet = t => { if (!t) return '1 hour before kick-off'; const [h, m] = t.split(':'); return String(h - 1).padStart(2, '0') + ':' + m; };
 const short = e => e.d[1] ? 'the weekend' : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][utc(e.d[0]).getUTCDay()];
@@ -44,7 +45,7 @@ function got(e) {
 
 /* ---------- talking to the club ---------- */
 async function call(o) {
-  const c = new AbortController(), t = setTimeout(() => c.abort(), 30000);
+  const c = new AbortController(), t = setTimeout(() => c.abort(), o.photo ? 120000 : 30000);
   try {
     const r = await fetch(window.FCB_API, { method: 'POST', body: JSON.stringify(o), signal: c.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' } });
     if (!r.ok) throw new Error('http ' + r.status);
@@ -130,7 +131,7 @@ function answer(e) {
   return `${said}<div class="why">${a.v === 'maybe' ? "What are you waiting on? We'll check with you again nearer the time." : 'Want to say why?'}<div class="chips">${REASONS[a.v].map(r => `<button aria-pressed="${a.why === r}" data-w="${r}" data-e="${esc(e.id)}">${r}</button>`).join('')}</div>
   <label for="n-${esc(e.id)}">Add a note (optional)</label><textarea id="n-${esc(e.id)}" data-note="${esc(e.id)}" rows="2" maxlength="200" placeholder="${a.v === 'maybe' ? 'e.g. I find out my shifts on Wednesday' : 'e.g. Back in Madrid on Monday'}">${esc(a.note)}</textarea>Only the team managers see this.</div>`;
 }
-const head = e => `<div class="hd"><div><small>${esc(V.me.team)}${e.kind === 'game' ? ' game' : ''}</small><h3>${esc(e.title)}</h3></div><div class="ko">${when(e.d)}<br>${esc(time(e))}</div></div>`;
+const head = e => `<div class="hd"><div><small>${esc(side(e))}${e.kind === 'game' ? ' game' : ''}</small><h3>${esc(e.title)}</h3></div><div class="ko">${when(e.d)}<br>${esc(time(e))}</div></div>`;
 const facts = e => `<dl class="facts">${e.kit ? `<dt>Kit</dt><dd>${shirt(e.kit)}${esc(e.kit)}</dd>` : ''}${e.kind === 'game' ? `<dt>Meet</dt><dd>${meet(e.time)}</dd>` : ''}${e.pitch ? `<dt>Pitch</dt><dd>${link(e.map) ? `<a href="${link(e.map)}" title="Open the map" target="_blank" rel="noopener">${esc(e.pitch)}</a>` : esc(e.pitch)}</dd>` : ''}</dl>`;
 function coming(e) {
   if (!e.in || e.off) return '';
@@ -155,12 +156,12 @@ function home() {
   const n = todo(), l = order.map(i => week().find(e => e.id === i)).filter(Boolean), m = l.filter(e => !e.off && (got(e) || {}).v === 'maybe').length;
   week().forEach(e => { if (!l.includes(e)) l.push(e); });
   return `<h1>Hi ${esc(V.me.name)}</h1><p class="sub">${!l.length ? 'Nothing coming up yet.' : n ? `${NUM[n] || n} ${n === 1 ? 'date needs' : 'dates need'} your answer` : m ? `${NUM[m] || m} ${m === 1 ? 'date' : 'dates'} still to confirm` : "You're all up to date. Thanks for answering."}</p>
-  ${setup()}${l.map(event).join('')}<button class="btn g" data-g="fixtures">Answer further ahead</button>
+  ${jobs('home')}${setup()}${l.map(event).join('')}<button class="btn g" data-g="fixtures">Answer further ahead</button>
   ${V.socials.length ? `<h2>Club socials</h2><div class="card">${V.socials.map(x => `<div class="row"><div><b>${esc(x.what)}</b><small>${esc(x.where)}</small></div><div class="ko">${day(x.d)}${x.time ? '<br>' + esc(x.time) : ''}</div></div>`).join('')}</div>` : ''}`;
 }
 function line(e) {
   const a = got(e), o = open[e.id];
-  return `<div class="wkrow ${e.kind === 'game' && tab === 'fixtures' ? 'match' : ''}"><button class="lt" aria-expanded="${!!o}" data-o="${esc(e.id)}"><span><b>${esc(e.title)}</b><small>${when(e.d)}, ${time(e).replace('To', 'to')}</small></span><em class="st ${e.off ? 's-out' : a ? 's-' + a.v : ''}">${e.off ? 'Off' : a ? TAG[a.v] : 'Answer'}</em></button>${o ? answer(e) + coming(e) : ''}</div>`;
+  return `<div class="wkrow ${e.kind === 'game' && tab === 'fixtures' ? 'match' : ''}"><button class="lt" aria-expanded="${!!o}" data-o="${esc(e.id)}"><span><b>${esc(e.title)}</b><small>${side(e) !== V.me.team ? esc(side(e)) + ', ' : ''}${when(e.d)}, ${time(e).replace('To', 'to')}</small></span><em class="st ${e.off ? 's-out' : a ? 's-' + a.v : ''}">${e.off ? 'Off' : a ? TAG[a.v] : 'Answer'}</em></button>${o ? answer(e) + coming(e) : ''}</div>`;
 }
 function fixtures() {
   const wk = {}; V.events.forEach(e => (wk[monday(e.d[0])] ??= []).push(e));
@@ -175,53 +176,99 @@ function fixtures() {
   ${more >= all.length ? '' : '<button class="btn g" data-more>Show more weeks</button>'}${away}<p class="note">Kick-off times follow nearer the day.</p>`;
 }
 function teams() {
-  const k = S.team || V.me.team || '1s', t = V.teams[k], mine = V.me.plays && k === V.me.team ? V.events.filter(e => e.kind === 'game').slice(0, 4) : null, us = 'FC Británico';
+  const k = S.team || V.me.team || '1s', t = V.teams[k], mine = V.me.plays ? V.events.filter(e => e.kind === 'game' && side(e) === k).slice(0, 4) : null, tbc = (t.tbc || []).map(x => `<div class="row"><div><b>${esc(x)}</b><small>Date to be confirmed</small></div></div>`).join(''), us = 'FC Británico';
   const seg = (l, on, k, name) => `<div class="seg" role="tablist" aria-label="${name}" style="grid-template-columns:repeat(${l.length},1fr)">${l.map(x => `<button role="tab" aria-selected="${x[0] === on}" data-${k}="${x[0]}">${x[1]}</button>`).join('')}</div>`;
   const table = t.table.length ? `<div class="card"><table><tr><th></th><th>Team</th><th>Played</th><th>+/-</th><th>Pts</th></tr>${t.table.map((r, i) => `<tr class="${r[0] === us ? 'us' : ''}"><td>${i + 1}</td><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${r[2] > 0 ? '+' : ''}${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}</table><p class="note">${esc(t.note)}</p></div>` : '<p class="note">No table yet.</p>';
-  const games = `<h2>Coming up</h2><div class="card">${mine && mine.length ? mine.map(line).join('') + '<button class="btn g" data-g="fixtures">All fixtures and training</button>' : t.next.length ? t.next.map(x => `<div class="row"><div><b>${esc(x.title)}</b><small>${when(x.d)}, ${x.time ? esc(x.time) : 'to be confirmed'}</small></div></div>`).join('') : '<div class="row"><div><b>Next game</b><small>To be confirmed</small></div></div>'}</div>
+  const games = `<h2>Coming up</h2><div class="card">${mine && mine.length ? mine.map(line).join('') + tbc + '<button class="btn g" data-g="fixtures">All fixtures and training</button>' : t.next.length ? t.next.map(x => `<div class="row"><div><b>${esc(x.title)}</b><small>${when(x.d)}, ${x.time ? esc(x.time) : 'to be confirmed'}</small></div></div>`).join('') + tbc : tbc || '<div class="row"><div><b>Next game</b><small>To be confirmed</small></div></div>'}</div>
   <h2>Our results</h2><div class="card">${t.res.map(r => `<div class="row"><div><b>${esc(r[0])}</b><small>${day(r[1])}</small></div><span class="sc ${esc(r[3])}">${esc(r[2])}</span></div>`).join('')}<a class="btn g" href="https://www.fcbritanico.com" target="_blank" rel="noopener">Match reports on the website</a></div>
   ${t.other.length ? `<h2>Rest of the league, ${day(t.other[0][3], 0)}</h2><div class="card">${t.other.map(r => `<div class="row"><div><b>${esc(r[0])}</b><small>${esc(r[2])}</small></div><span class="sc">${esc(r[1])}</span></div>`).join('')}</div>` : ''}`;
-  return `<h1>Teams</h1>${seg([['1s', '1s'], ['2s', '2s'], ['7s', '7s']], k, 't', 'Team')}${seg([['games', 'Fixtures and results'], ['table', 'League table']], S.show || 'games', 'show', 'Show')}${S.show === 'table' ? table : games}`;
+  return `<h1>Teams</h1>${jobs('teams')}${seg([['1s', '1s'], ['2s', '2s'], ['7s', '7s']], k, 't', 'Team')}${seg([['games', 'Fixtures and results'], ['table', 'League table']], S.show || 'games', 'show', 'Show')}${S.show === 'table' ? table : games}`;
 }
-const PREFS = [['ask', 'Training and games', 'Once a week, when dates need your answer'], ['nudge', 'One reminder', "Only if you haven't answered, or said you're not sure"], ['news', 'Changes', 'A new kick-off time, pitch or kit, or something called off'], ['fees', 'Your fees', 'Once a month, only if something is due']];
+const PREFS = [['ask', 'Training and games', 'Once a week, when dates need your answer'], ['nudge', 'One reminder', "Only if you haven't answered, or said you're not sure"], ['news', 'Changes', 'A new kick-off time, pitch or kit, or something called off'], ['fees', 'Your fees', 'Once a month, only if something is due'], ['squad', 'Squad count', 'For managers, on Thursday before a game']];
 function me() {
   const f = V.fees, on = pushOn();
   return `<h1>Me</h1><p class="sub">Only you can see this page.</p>
   ${V.me.plays ? `<h2>Your fees</h2><div class="card" id="fee">${!f ? '<h3 class="h3">Not showing yet</h3><p class="note">Ask Calum if you want to check what you owe.</p>' : f.test ? '<h3 class="h3">Test account</h3><p class="note">Each player sees only their own fees here.</p>' : f.owed ? `<h3 class="h3">€${esc(f.owed)} due</h3>${f.items.map(i => `<div class="row"><span>${esc(i[0])}</span><b>€${esc(i[1])}</b></div>`).join('')}${/^https:\/\/buy\.stripe\.com\//.test(f.link || '') ? `<a class="btn" href="${link(f.link)}" target="_blank" rel="noopener">Pay by card</a>` : ''}<p class="note">Just paid by transfer? It can take a week to show here.</p>` : '<h3 class="h3">All paid, thank you</h3>'}</div>` : ''}
   <h2>Notifications</h2><div class="card">${on ? '<div class="row"><div><b>On for this phone</b><small><button class="lnk" data-test>Send me a test</button></small></div><button class="lnk" data-pushoff>Turn off</button></div>' : canPush() && Notification.permission !== 'denied' ? '<button class="btn" style="margin:0" data-push>Turn on notifications</button>' : `<p class="note">${canPush() ? "Notifications are blocked in this phone's settings. Allow them there for this app, then come back." : ios && !installed() ? 'Add the app to your home screen first: tap Share, then Add to Home Screen. Then open it from the icon.' : "This browser can't show notifications. You'll get emails instead."}</p>`}
-  ${V.me.plays ? PREFS.map(p => `<div class="row"><div><b id="l-${p[0]}">${p[1]}</b><small>${p[2]}</small></div><button class="sw" role="switch" aria-checked="${!!V.me.prefs[p[0]]}" aria-labelledby="l-${p[0]}" data-s="${p[0]}"></button></div>`).join('') + '<p class="note">These go to your email if notifications are off. The reminder always comes by email too. Fee messages only go to your phone. Nothing is sent between 21:00 and 9:00.</p>' : ''}</div>
+  ${V.me.plays || V.me.runs ? PREFS.filter(p => p[0] === 'squad' ? V.me.runs : V.me.plays).map(p => `<div class="row"><div><b id="l-${p[0]}">${p[1]}</b><small>${p[2]}</small></div><button class="sw" role="switch" aria-checked="${!!V.me.prefs[p[0]]}" aria-labelledby="l-${p[0]}" data-s="${p[0]}"></button></div>`).join('') + '<p class="note">These go to your email if notifications are off. The reminder always comes by email too. Fee messages only go to your phone. Nothing is sent between 21:00 and 9:00.</p>' : ''}</div>
   <div class="card"><a class="lk" href="https://www.fcbritanico.com" target="_blank" rel="noopener">Club website, reports and videos</a><button class="lk" style="width:100%" data-out>Sign out</button></div>`;
 }
 /* The managers' screen: who is coming, why not, and changes to a date */
 const GROUPS = [['in', 'Coming'], ['maybe', 'Not sure'], ['out', "Can't make it"], ['', 'No answer yet']];
+const nudge = (e, l) => 'https://wa.me/?text=' + encodeURIComponent(`Still need an answer for ${side(e) === '7s' ? '7s, ' : ''}${e.title}${e.kind === 'game' ? ', ' + when(e.d) : ', ' + day(e.d[0], 0)}: ${l.map(p => p.n).join(', ')}. ${location.origin + location.pathname}`);
 function squad() {
   const l = V.events.filter(e => e.squad), wa = 'https://wa.me/?text=' + encodeURIComponent('Availability is out for this week. Please confirm if you can make it: ' + location.origin + location.pathname);
-  return `<h1>Squad</h1><p class="sub">Who's coming, who isn't and why. Only the team managers see this page.</p><a class="btn g" href="${esc(wa)}" target="_blank" rel="noopener">Send players the app link on WhatsApp</a>
+  return `<h1>Squad</h1><p class="sub">Who's coming, who isn't and why. Only the team managers see this page.</p>${jobs('squad')}<a class="btn g" href="${esc(wa)}" target="_blank" rel="noopener">Send players the app link on WhatsApp</a>
   ${l.map(e => {
     const by = v => e.squad.filter(p => p.v === v), o = open['s' + e.id], ed = editing === e.id;
     return `<article class="card ${e.off ? 'off' : ''}">${head(e)}${e.off ? '<div class="done off">Called off</div>' : facts(e) + `<div class="cnt">${GROUPS.map(g => `<div><b>${by(g[0]).length}</b>${['Coming', 'Not sure', "Can't", 'No answer'][GROUPS.indexOf(g)]}</div>`).join('')}</div>`}
-    ${o ? GROUPS.filter(g => by(g[0]).length).map(g => `<div class="grp"><h4>${g[1]}</h4>${by(g[0]).map(p => { const k = e.id + '|' + p.id; return `<button class="who" data-o="p${esc(k)}" aria-expanded="${!!open['p' + k]}"><span>${esc(p.n)}</span><small>${[p.why, p.note].filter(Boolean).map(esc).join('. ')}</small></button>${open['p' + k] ? `<div class="chips">${[['in', 'Coming'], ['maybe', 'Not sure'], ['out', "Can't"]].map(b => `<button aria-pressed="${p.v === b[0]}" data-for="${esc(p.id)}" data-e="${esc(e.id)}" data-v="${b[0]}">${b[1]}</button>`).join('')}</div>` : ''}`; }).join('')}</div>`).join('') : ''}
-    ${ed ? `<div class="ed"><label for="et">${e.kind === 'game' ? 'Kick-off' : 'Start'}<input id="et" type="time" value="${esc(e.time)}"></label>${e.kind === 'game' ? `<label for="ek">Kit<select id="ek">${['Navy', 'White', 'Red'].map(c => `<option ${c === e.kit ? 'selected' : ''}>${c}</option>`).join('')}</select></label>` : ''}<label for="ep">Pitch<input id="ep" maxlength="80" value="${esc(e.pitch)}"></label><button class="btn" data-save="${esc(e.id)}" ${busy ? 'disabled' : ''}>Save changes</button><button class="btn g" style="margin:0" data-off="${esc(e.id)}" ${busy ? 'disabled' : ''}>${e.off ? 'Put it back on' : 'Call it off'}</button><p class="note">Players who haven't said no are told about the change, between 9:00 and 21:00.</p></div>` : ''}
+    ${o ? GROUPS.filter(g => by(g[0]).length).map(g => `<div class="grp"><h4>${g[1]}</h4>${by(g[0]).map(p => { const k = e.id + '|' + p.id; return `<button class="who" data-o="p${esc(k)}" aria-expanded="${!!open['p' + k]}"><span>${esc(p.n)}</span><small>${[p.why, p.note].filter(Boolean).map(esc).join('. ')}</small></button>${open['p' + k] ? `<div class="chips">${[['in', 'Coming'], ['maybe', 'Not sure'], ['out', "Can't"]].map(b => `<button aria-pressed="${p.v === b[0]}" data-for="${esc(p.id)}" data-e="${esc(e.id)}" data-v="${b[0]}">${b[1]}</button>`).join('')}</div>` : ''}`; }).join('')}${g[0] ? '' : `<a class="btn g" href="${esc(nudge(e, by('')))}" target="_blank" rel="noopener">Ask them on WhatsApp</a>`}</div>`).join('') : ''}
+    ${ed ? `<div class="ed"><label for="et">${e.kind === 'game' ? 'Kick-off' : 'Start'}<input id="et" type="time" value="${esc(e.time)}"></label>${e.kind === 'game' ? `<label for="ek">Kit<select id="ek">${[...(e.kit ? [] : ['']), 'Navy', 'White', 'Red'].map(c => `<option value="${c}" ${c === e.kit ? 'selected' : ''}>${c || 'Not set'}</option>`).join('')}</select></label>` : ''}<label for="ep">Pitch<input id="ep" maxlength="80" value="${esc(e.pitch)}"></label><button class="btn" data-save="${esc(e.id)}" ${busy ? 'disabled' : ''}>Save changes</button><button class="btn g" style="margin:0" data-off="${esc(e.id)}" ${busy ? 'disabled' : ''}>${e.off ? 'Put it back on' : 'Call it off'}</button><p class="note">Players who haven't said no are told about the change, between 9:00 and 21:00.</p></div>` : ''}
     <div class="two" style="margin-top:12px"><button class="btn g" style="margin:0" data-o="s${esc(e.id)}" aria-expanded="${!!o}">${o ? 'Hide names' : 'See names'}</button><button class="btn g" style="margin:0" data-edit="${esc(e.id)}" aria-expanded="${ed}">${ed ? 'Close' : 'Change'}</button></div></article>`;
   }).join('') || '<p class="note">Nothing in the next two weeks.</p>'}`;
+}
+/* Match reports: only for the people who have been given the job */
+const first = () => TABS()[0][0];
+function jobs(t) {
+  const l = (V.rep || []).filter(r => r.check ? r.state !== 'published' : !r.state); if (t !== first() || !(V.rep || []).length) return '';
+  const done = V.rep.filter(r => !l.includes(r));
+  return `<div class="card"><h3 class="h3">Match reports</h3>${l.map(r => `<div class="row"><div><b>${esc(r.team)}, ${esc(r.title)}</b><small>${day(r.d)}${r.state ? ', written by ' + esc(r.r.by || 'the team') : r.check ? ', no report yet' : ''}</small></div><button class="st" data-r="${esc(r.id)}">${r.state ? 'Check' : 'Write'}</button></div>`).join('') || '<p class="note">All done, thank you.</p>'}
+  ${done.map(r => `<div class="row"><div><b>${esc(r.team)}, ${esc(r.title)}</b><small>${r.state === 'published' ? 'On its way to the website' : 'Waiting to be checked'}</small></div><button class="lnk" data-r="${esc(r.id)}">${r.state === 'published' && !r.check ? 'Read' : 'Change'}</button></div>`).join('')}</div>`;
+}
+function report() {
+  const g = V.rep.find(x => x.id === rid), d = { ...(g.r || {}), ...(S.rep[rid] || {}) }, lock = g.state === 'published' && !g.check, opp = g.title.replace(/ \([ha]\)$/, ''), pc = pic[rid], v = k => esc(d[k] == null ? '' : d[k]);
+  const fld = (k, label, hint, n) => `<label class="fl" for="r-${k}">${label}<input id="r-${k}" data-rf="${k}" maxlength="${n}" placeholder="${hint}" value="${v(k)}" ${lock ? 'disabled' : ''}></label>`;
+  return `<button class="lnk" data-g="${first()}">Back</button><h1>${esc(g.team)} match report</h1><p class="sub">${esc(g.title)}, ${day(g.d)}</p>
+  <div class="card"><div class="two" style="margin-top:0">${[['gf', 'FC Británico'], ['ga', opp]].map(x => `<label for="r-${x[0]}">${esc(x[1])}<input id="r-${x[0]}" class="num" data-rf="${x[0]}" inputmode="numeric" maxlength="2" value="${v(x[0])}" ${lock ? 'disabled' : ''}></label>`).join('')}</div>
+  ${fld('scorers', 'Our scorers', 'e.g. Smith 2, Jones', 200)}${fld('star', 'Player of the match', 'Optional', 60)}
+  <label class="fl" for="r-words">What happened?<textarea id="r-words" data-rf="words" rows="7" maxlength="4000" placeholder="A few lines is plenty. Leave an empty line to start a new paragraph." ${lock ? 'disabled' : ''}>${v('words')}</textarea></label>
+  ${g.check ? fld('head', 'Headline', 'Leave empty and we write one from the score', 120) : ''}
+  ${pc ? `<img class="ph" src="data:image/jpeg;base64,${pc}" alt="The photo for this report">` : d.photo ? '<p class="note">Loading the photo</p>' : ''}
+  ${lock ? '<p class="note">This is published. To change it, ask the person who checked it.</p>' : `<label class="btn g" for="r-pic">${pc || d.photo ? 'Change the photo' : 'Add a photo'}<input id="r-pic" type="file" accept="image/*" hidden></label>
+  ${err ? `<p class="late" role="alert">${esc(err)}</p>` : ''}
+  <button class="btn" data-send="${g.check ? 1 : ''}" ${busy ? 'disabled' : ''}>${busy ? 'Sending' : g.check ? g.state === 'published' ? 'Update the website' : 'Publish on the website' : g.state ? 'Send the changes' : 'Send it'}</button>
+  <p class="note">${g.check ? 'The website shows it within about two hours. Anyone can read it there.' : 'Someone on the committee reads it before it goes on the website.'}</p>`}</div>`;
+}
+async function openReport(i) { // from the list: show it at once, then fetch its photo
+  rid = i; err = ''; tab = 'report'; draw(1); const g = V.rep.find(x => x.id === i);
+  if (g.r && g.r.photo && !pic[i]) try { const r = await call({ a: 'photo', s: S.s, e: i }); if (r.b64) { pic[i] = r.b64; if (tab === 'report') draw(); } } catch (e) {}
+}
+async function shrink(f) { // phone photos are far too big to send as they are
+  const b = await createImageBitmap(f, { imageOrientation: 'from-image' }); let w = 1400, out = '';
+  for (const q of [0.82, 0.7, 0.55]) { const k = Math.min(1, w / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); out = c.toDataURL('image/jpeg', q).split(',')[1]; if (out.length < 440000) return out; w -= 250; }
+  throw new Error('too big');
+}
+async function sendReport(publish) {
+  if (busy) return; unfocus(); const g = V.rep.find(x => x.id === rid), d = { ...(g.r || {}), ...(S.rep[rid] || {}) }, i = rid;
+  err = !/^\d{1,2}$/.test(d.gf) || !/^\d{1,2}$/.test(d.ga) ? 'Add the score first.' : (d.words || '').trim().length < 20 ? 'Add a few lines about the game.' : ''; if (err) return draw();
+  busy = true; draw();
+  try {
+    const r = await call({ a: 'report', s: S.s, e: i, gf: d.gf, ga: d.ga, scorers: d.scorers, star: d.star, head: d.head, words: d.words, photo: pic[i + '*'] ? pic[i] : '', publish: !!publish });
+    if (r.signin) { busy = false; return expired(); }
+    if (r.ok) { S.data = r; last = Date.now(); delete S.rep[i]; delete pic[i + '*']; save(); build(); busy = false; status(); go(first()); return toast(publish ? 'Published' : 'Sent, thank you'); }
+    err = r.msg || 'Please try again.';
+  } catch (e) { err = "No connection, so it isn't sent yet. Your words are kept on this phone."; }
+  busy = false; status(); draw();
 }
 function signin() {
   return `<div class="in0"><h1>Can you play?</h1><p class="sub">Tell us once and you're done. Sign in with the email the club has for you.</p>
   <form class="card" id="f">${step === 'email' ? `<label class="fl" style="margin:0" for="em">Email<input id="em" type="email" autocomplete="email" inputmode="email" required value="${esc(S.email)}"></label><button class="btn" ${busy ? 'disabled' : ''}>${busy ? 'Sending' : 'Send me a code'}</button>`
-    : `<label class="fl" style="margin:0" for="co">6-digit code<input id="co" autocomplete="one-time-code" inputmode="numeric" maxlength="8" required></label><button class="btn" ${busy ? 'disabled' : ''}>${busy ? 'Checking' : 'Sign in'}</button><p class="note">If ${esc(S.email)} is on the club's list, a code is on its way. It can take a minute, and may land in spam.</p><button type="button" class="lnk" data-back>Use another email or get a new code</button>`}
+    : `<label class="fl" style="margin:0" for="co">6-digit code<input id="co" autocomplete="one-time-code" inputmode="numeric" maxlength="8" required></label><button class="btn" ${busy ? 'disabled' : ''}>${busy ? 'Checking' : 'Sign in'}</button><p class="note">If ${esc(S.email)} is on the club's list, a code is on its way. It can take a minute, and may land in spam.</p><button type="button" class="lnk" data-back>Use another email or get a new code</button><p class="note">Nothing after a few minutes? Tell your team manager which email you use.</p>`}
   ${msg ? `<p class="late" role="alert">${esc(msg)}</p>` : ''}</form></div>`;
 }
 const ICON = { home: '<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>', fixtures: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>', squad: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c.6-4 3-6 6-6s5.4 2 6 6M16 5a3.5 3.5 0 0 1 0 6.5M17.5 14.5c2 .7 3.2 2.5 3.5 5.500"/>', teams: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3 5M17 6h3c0 3-1 5-3 5M12 14v4M8 20h8"/>', me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>' };
 const TABS = () => [['home', 'Home', V.me.plays], ['fixtures', 'Fixtures', V.me.plays], ['squad', 'Squad', V.me.runs], ['teams', 'Teams', 1], ['me', 'Me', 1]].filter(t => t[2]);
 const busyTyping = () => /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName);
+const unfocus = () => document.activeElement && document.activeElement.blur(); // iPhones keep the cursor in a box after a button is tapped
 function draw(top) {
   if (!top && busyTyping() && S.s) { dirty = true; return; } // never redraw under someone's fingers
   dirty = false; $('#nav').hidden = !(S.s && V); $('#st').hidden = !S.s;
   if (!S.s) { $('#app').innerHTML = signin(); return; }
   if (!V) { $('#app').innerHTML = offline ? '<p class="sub">No connection. Check your signal, then <button class="lnk" data-reload>try again</button>.</p>' : '<div class="skel"></div><div class="skel"></div>'; return; }
-  const T = TABS(); if (!T.some(t => t[0] === tab)) tab = T[0][0];
+  const T = TABS(); if (tab === 'report' && !(V.rep || []).some(r => r.id === rid)) tab = T[0][0];
+  if (tab !== 'report' && !T.some(t => t[0] === tab)) tab = T[0][0];
   if (top && tab === 'home') sort();
-  $('#app').innerHTML = { home, fixtures, squad, teams, me }[tab]();
+  $('#app').innerHTML = { home, fixtures, squad, teams, me, report }[tab]();
   const n = todo(); $('#tab').style.setProperty('--n', T.length);
   $('#tab').innerHTML = T.map(([k, l]) => `<button data-g="${k}" ${tab === k ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${l}${k === 'home' && n ? `<i aria-label="${n} to answer">${n}</i>` : ''}</button>`).join('');
   if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
@@ -230,7 +277,7 @@ function draw(top) {
 const go = t => { tab = t; draw(1); };
 const say = (e, v, why, note) => { queue({ a: 'answer', e, v, why: why || '', note: note || '' }); };
 async function direct(o) { // managers' changes go straight away, not through the queue
-  if (busy) return; busy = true; draw();
+  if (busy) return; unfocus(); busy = true; draw();
   try { const r = await call({ ...o, s: S.s }); if (r.signin) { busy = false; return expired(); } if (r.ok) { S.data = r; last = Date.now(); save(); build(); editing = ''; toast('Saved'); } else toast(r.msg); } catch (e) { toast("No connection, so that didn't save."); }
   busy = false; status(); draw();
 }
@@ -250,14 +297,21 @@ document.addEventListener('submit', async ev => {
 });
 document.addEventListener('input', ev => {
   const t = ev.target, d = t.dataset;
+  if (d.rf) { (S.rep[rid] ??= {})[d.rf] = t.value; save(); }
   if (d.f) { S.draft[d.f] = t.value; save(); }
   if (d.note) { clearTimeout(t._t); const e = d.note, a = V.ans[e]; if (!a) return; a.note = t.value; t._t = setTimeout(() => { t._t = 0; say(e, a.v, a.why, t.value); }, 900); }
+});
+document.addEventListener('change', async ev => {
+  if (ev.target.id !== 'r-pic' || !ev.target.files[0]) return; const i = rid;
+  try { pic[i] = await shrink(ev.target.files[0]); pic[i + '*'] = 1; err = ''; } catch (e) { err = "That photo couldn't be read. Try another one."; } unfocus(); draw();
 });
 document.addEventListener('focusout', ev => { const t = ev.target; if (t._t) { clearTimeout(t._t); t._t = 0; const a = V && V.ans[t.dataset.note]; if (a) say(t.dataset.note, a.v, a.why, t.value); } setTimeout(() => { if (dirty) draw(); }, 250); });
 document.addEventListener('click', async ev => {
   const b = ev.target.closest('button'); if (!b) return; const d = b.dataset, has = k => k in d;
   if (b.id === 'st') { devCheck = 0; return load(true); }
-  if (has('g')) go(d.g);
+  if (has('g')) { err = ''; go(d.g); }
+  else if (has('r')) openReport(d.r);
+  else if (has('send')) sendReport(d.send);
   else if (has('a')) { say(d.e, d.a); draw(); }
   else if (has('w')) { const a = V.ans[d.e] || {}, n = $('#n-' + CSS.escape(d.e)); say(d.e, a.v, a.why === d.w ? '' : d.w, n ? n.value : a.note); draw(); }
   else if (has('o')) { open[d.o] = !open[d.o]; draw(); }
