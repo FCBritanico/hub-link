@@ -113,7 +113,7 @@ function nextGame(S) {
 }
 function kickoff(when) {
   const m = String(when).match(/^(\w{3})\s+(\d+\s+\w{3})?,?\s*(\d{1,2}:\d{2})?/);
-  return m ? (m[3] || 'TBC') + '<br>' + m[1] : esc(when);
+  return m ? (m[3] && m[3] !== '00:00' && m[3] !== '0:00' ? m[3] : 'TBC') + '<br>' + m[1] : esc(when);
 }
 function home() {
   const S = D.snap, F = S.football || {}, me = (D.me && D.me.name) || '';
@@ -144,8 +144,21 @@ function home() {
     const e = evs.filter(x => x.kind === 'game' && x.date >= td && (x.team === t || String(x.title || '').indexOf(t + ' ') === 0)).sort((p, q) => (p.date + (p.time || '')).localeCompare(q.date + (q.time || '')))[0];
     if (!e) return null;
     const opp = String(e.title || '').replace(/^\w+\s+(v|at)\s+/, '');
-    return { view: t, team: TN[t], vs: opp + (e.home === false || /^\w+\s+at\s/.test(e.title || '') ? ' (a)' : ' (h)'), when: dWhen(e.date, e.time), kit: null };
+    return { view: t, team: TN[t], vs: opp + (e.home === false || /^\w+\s+at\s/.test(e.title || '') ? ' (a)' : ' (h)'), when: dWhen(e.date, e.time), kit: null, _d: e.date + ' ' + (e.time && e.time !== '00:00' ? e.time : '99') };
   }).filter(Boolean);
+  // Soonest first (Neil, 2 Jan): sort by date, then kick-off; a game with no time yet sorts last on its day.
+  const MO = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 }, WD = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 0 };
+  const gKey = x => {
+    if (x._d) return x._d;
+    const w = String(x.when || ''), now = new Date(td + 'T12:00:00'), m = w.match(/(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/), k = w.match(/(\d{1,2}):(\d{2})/);
+    let d = null;
+    if (m) { d = new Date(now.getFullYear(), MO[m[2]], +m[1], 12); if (d < now - 60 * 864e5) d.setFullYear(d.getFullYear() + 1); }
+    else if (WD[w.slice(0, 3)] != null) { d = new Date(now); d.setDate(d.getDate() + (WD[w.slice(0, 3)] - now.getDay() + 7) % 7); }
+    if (!d) return '9999';
+    const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    return iso + ' ' + (k && k[0] !== '00:00' ? k[1].padStart(2, '0') + ':' + k[2] : '99');
+  };
+  games.sort((p, q) => gKey(p).localeCompare(gKey(q)));
   return `<h1 class="hi">${greet()}${me ? ', ' + esc(me.split(' ')[0]) : ''}</h1>
   <p class="sub">${att ? att + ' thing' + (att > 1 ? 's' : '') + ' to look at this week.' : 'Nothing needs you right now.'}</p>
   ${games.length ? `<h2 class="sec">Upcoming games</h2>${games.map(x => `<a class="hero" href="#football-${esc(x.view)}"><img src="crest.webp" alt="" width="40" height="40"><div class="t"><small>${esc(x.team)}</small><b>${esc(String(x.vs).replace(/\s*\((h|a)\)$/, ''))}</b><small>${esc(String(x.when || '').split(',')[0])} · ${/\(a\)$/.test(x.vs) ? 'Away' : 'Home'}${x.kit && x.kit[0] ? ' · ' + esc(x.kit[0]) + ' kit' : ''}</small></div><div class="ko">${kickoff(x.when)}</div></a>`).join('')}` : ''}
