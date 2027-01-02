@@ -132,7 +132,8 @@ function answer(e) {
   <label for="n-${esc(e.id)}">Add a note (optional)</label><textarea id="n-${esc(e.id)}" data-note="${esc(e.id)}" rows="2" maxlength="200" placeholder="${a.v === 'maybe' ? 'e.g. I find out my shifts on Wednesday' : 'e.g. Back in Madrid on Monday'}">${esc(a.note)}</textarea>Only the team managers see this.</div>`;
 }
 const head = e => `<div class="hd"><div><small>${esc(side(e))}${e.kind === 'game' ? ' game' : ''}</small><h3>${esc(e.title)}</h3></div><div class="ko">${when(e.d)}<br>${esc(time(e))}</div></div>`;
-const facts = e => `<dl class="facts">${e.kit ? `<dt>Kit</dt><dd>${shirt(e.kit)}${esc(e.kit)}</dd>` : ''}${e.kind === 'game' ? `<dt>Meet</dt><dd>${meet(e.time)}</dd>` : ''}${e.pitch ? `<dt>Pitch</dt><dd>${link(e.map) ? `<a href="${link(e.map)}" title="Open the map" target="_blank" rel="noopener">${esc(e.pitch)}</a>` : esc(e.pitch)}</dd>` : ''}</dl>`;
+const early = e => { if (e.kind === 'game' || side(e) !== '2s' || !e.time || utc(e.d[0]).getUTCDay() !== 2) return ''; const [h, m] = e.time.split(':'), n = h * 60 + +m - 30; return String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0'); }; // the 2s are asked to arrive 30 minutes before their Tuesday session
+const facts = e => `<dl class="facts">${e.kit ? `<dt>Kit</dt><dd>${shirt(e.kit)}${esc(e.kit)}</dd>` : ''}${e.kind === 'game' ? `<dt>Meet</dt><dd>${meet(e.time)}</dd>` : early(e) ? `<dt>Arrive</dt><dd>${early(e)}</dd>` : ''}${e.pitch ? `<dt>Pitch</dt><dd>${link(e.map) ? `<a href="${link(e.map)}" title="Open the map" target="_blank" rel="noopener">${esc(e.pitch)}</a>` : esc(e.pitch)}</dd>` : ''}</dl>`;
 function coming(e) {
   if (!e.in || e.off) return '';
   const names = [...e.in, ...((got(e) || {}).v === 'in' ? ['You'] : [])], o = open['w' + e.id];
